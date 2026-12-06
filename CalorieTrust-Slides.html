@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CalorieTrust — Trust the number. Enjoy the meal.</title>
+<style>
+:root{
+  --bg:#0A0E11; --bg2:#10161B; --panel:#151D23; --line:#26323B; --line2:#33424D;
+  --teal:#14E0C4; --teal2:#0FB39C; --tealDim:rgba(20,224,196,.14);
+  --amber:#FFB224; --amberDim:rgba(255,178,36,.16); --coral:#FF6B5B; --coralDim:rgba(255,107,91,.16);
+  --text:#F2F6F7; --mute:#A9B6BD; --dim:#71818A;
+  --sans:"Inter","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,"DejaVu Sans",sans-serif;
+  --mono:"JetBrains Mono","SF Mono","Cascadia Mono",Consolas,"Roboto Mono","DejaVu Sans Mono",monospace;
+  --ar:"Noto Kufi Arabic","Noto Sans Arabic","Geeza Pro","Segoe UI",Tahoma,"DejaVu Sans",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:var(--text);font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
+#deck{position:fixed;inset:0;background:#000}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:var(--bg);overflow:hidden}
+.slide{position:absolute;inset:0;padding:84px 120px 96px;opacity:0;visibility:hidden;transform:translateY(18px) scale(.995);transition:opacity .45s ease,transform .55s cubic-bezier(.2,.7,.2,1),visibility 0s linear .45s;display:flex;flex-direction:column}
+.slide.active{opacity:1;visibility:visible;transform:none;transition:opacity .45s ease,transform .55s cubic-bezier(.2,.7,.2,1),visibility 0s}
+.slide.light{background:#F4F7F8;color:#0B1216}
+.notes{display:none}
+/* fragments */
+.f{opacity:0;transform:translateY(14px);transition:opacity .4s ease,transform .45s ease}
+.f.on{opacity:1;transform:none}
+.f.fade{transform:none}
+svg .f{transform:none}
+/* type */
+.kicker{font:600 22px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--teal);margin:0 0 22px}
+.h1{font-size:84px;line-height:1.02;font-weight:800;letter-spacing:-.035em;margin:0 0 28px;max-width:1600px}
+.h1 em{font-style:normal;color:var(--teal)}
+.h1 .am{color:var(--amber)}
+.mega{font-size:136px;line-height:.98;font-weight:800;letter-spacing:-.045em;margin:0}
+.lead{font-size:34px;line-height:1.35;color:var(--mute);max-width:1300px;margin:0}
+.body{font-size:28px;line-height:1.4;color:var(--mute)}
+.mono{font-family:var(--mono)}
+.teal{color:var(--teal)} .amber{color:var(--amber)} .coral{color:var(--coral)} .mute{color:var(--mute)} .white{color:var(--text)}
+b,strong{color:var(--text);font-weight:700}
+.tag{display:inline-flex;align-items:center;gap:10px;font:600 19px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--amber);border:1.5px solid rgba(255,178,36,.55);border-radius:999px;padding:9px 16px;background:rgba(255,178,36,.06);white-space:nowrap}
+.tag.teal{color:var(--teal);border-color:rgba(20,224,196,.5);background:rgba(20,224,196,.06)}
+.tag.gray{color:var(--mute);border-color:var(--line2);background:transparent}
+.src{font:500 18px/1.3 var(--mono);color:var(--dim);letter-spacing:.02em}
+.src::before{content:"↗ ";color:var(--teal2)}
+.row{display:flex;gap:40px}
+.col{display:flex;flex-direction:column}
+.grow{flex:1}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:32px 36px}
+.card h3{margin:0 0 12px;font-size:32px;line-height:1.15;letter-spacing:-.015em}
+.card p{margin:0;font-size:25px;line-height:1.4;color:var(--mute)}
+.num{font:800 76px/1 var(--sans);letter-spacing:-.04em}
+.foot{margin-top:auto;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+/* chrome */
+#chrome{position:absolute;left:0;right:0;bottom:0;height:64px;pointer-events:none;z-index:5}
+#progress{position:absolute;left:0;bottom:0;height:5px;background:var(--teal);width:0;transition:width .4s ease}
+#ptrack{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(255,255,255,.06)}
+#pnum{position:absolute;right:40px;bottom:22px;font:600 18px var(--mono);color:var(--dim);letter-spacing:.08em}
+#pwm{position:absolute;left:44px;bottom:20px;opacity:.75}
+.nochrome #pwm,.nochrome #pnum{opacity:0}
+.light-on #pnum{color:#5b6b74}
+.wm{display:inline-flex;align-items:center;gap:12px;font:800 24px/1 var(--sans);letter-spacing:-.02em;color:var(--text)}
+.wm b{color:var(--teal);font-weight:800}
+.wm svg{display:block}
+/* nav buttons */
+#navbtns{position:fixed;right:14px;top:14px;display:flex;gap:8px;opacity:0;transition:opacity .3s;z-index:20}
+#deck:hover #navbtns,#navbtns:focus-within{opacity:1}
+#navbtns{opacity:.35}
+#fsHint{position:fixed;left:50%;top:22px;transform:translateX(-50%);background:rgba(16,22,27,.92);border:1px solid #33424D;color:#F2F6F7;font:600 16px var(--sans);padding:10px 18px;border-radius:999px;z-index:25;transition:opacity .6s;cursor:pointer}
+.presets{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.presets .btn{font-size:20px;padding:10px 16px}
+.btn.ghost{background:transparent}
+.nb{width:44px;height:44px;border-radius:12px;border:1px solid #33424D;background:rgba(16,22,27,.85);color:#F2F6F7;font:600 18px var(--sans);cursor:pointer}
+.nb:hover{border-color:var(--teal)}
+button,input,label{font-family:inherit}
+:focus-visible{outline:3px solid var(--amber)!important;outline-offset:3px}
+/* toast/help */
+#help{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;z-index:50}
+#help.show{display:flex}
+#help .box{background:#10161B;border:1px solid #33424D;border-radius:18px;padding:30px 38px;max-width:640px;font-size:17px;line-height:1.7;color:#cfd8dc}
+#help kbd{font:600 14px var(--mono);border:1px solid #445560;border-bottom-width:2px;border-radius:6px;padding:2px 7px;color:#fff;background:#1a232a}
+#help h2{margin:0 0 10px;font-size:22px;color:#fff}
+/* overview */
+#overview{position:fixed;inset:0;background:#05080a;z-index:40;display:none;overflow:auto;padding:36px 40px 60px}
+#overview.show{display:block}
+#overview h2{font:700 20px var(--sans);color:#fff;margin:0 0 18px;display:flex;justify-content:space-between}
+#overview h2 span{font:500 15px var(--mono);color:#8a99a1}
+.ovgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
+.ovsec{font:600 14px var(--mono);letter-spacing:.14em;color:var(--teal);text-transform:uppercase;margin:30px 0 12px}
+.thumb{position:relative;cursor:pointer;border-radius:12px;overflow:hidden;border:2px solid #26323B;background:var(--bg);aspect-ratio:16/9}
+.thumb:hover,.thumb.sel{border-color:var(--teal)}
+.thumb.cur{border-color:var(--amber)}
+.thumb .inner{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;pointer-events:none;background:var(--bg)}
+.thumb .inner .slide{opacity:1;visibility:visible;transform:none;transition:none}
+.thumb .inner .f{opacity:1;transform:none;transition:none}
+.thumb .lbl{position:absolute;left:0;right:0;bottom:0;padding:7px 10px;background:linear-gradient(transparent,rgba(0,0,0,.9));font:600 13px var(--sans);color:#fff}
+.thumb .lbl i{font-style:normal;color:var(--teal);font-family:var(--mono);margin-right:6px}
+/* notes fallback panel */
+#npanel{position:fixed;left:0;right:0;bottom:0;max-height:38vh;overflow:auto;background:rgba(8,12,14,.96);border-top:2px solid var(--teal);z-index:30;padding:16px 26px;display:none;font-size:18px;line-height:1.55;color:#dfe7ea}
+#npanel.show{display:block}
+#npanel .meta{font:600 14px var(--mono);color:var(--teal);margin-bottom:6px}
+
+/* ---------- slide-specific ---------- */
+/* S1 hook */
+.hook{justify-content:center;padding-left:170px}
+.hook .log{font:500 30px/1.7 var(--mono);color:var(--mute);margin:34px 0 0}
+.hook .log span{color:var(--text)}
+.hook .log .ok{color:var(--teal)}
+.hook .l2{font-size:96px;font-weight:800;letter-spacing:-.04em;color:var(--amber);margin:30px 0 0;line-height:1}
+.hook .l3{font-size:60px;font-weight:700;letter-spacing:-.025em;margin:46px 0 0;line-height:1.1;max-width:1450px}
+.hook .l3 em{font-style:normal;color:var(--teal)}
+.hook .fine{position:absolute;left:170px;bottom:70px;font-size:21px;color:var(--dim);max-width:1200px}
+/* S2 menu */
+.menucard{width:760px;background:#F3EEE4;color:#1d1a16;border-radius:20px;padding:46px 54px;box-shadow:0 30px 80px rgba(0,0,0,.5);position:relative;font-family:Georgia,"Times New Roman",serif}
+.menucard .mh{font:700 18px var(--mono);letter-spacing:.3em;color:#8b8172;margin-bottom:30px}
+.menucard .it{display:flex;align-items:baseline;gap:14px;font-size:40px;margin:0 0 6px}
+.menucard .it .dots{flex:1;border-bottom:3px dotted #b9ae9c;transform:translateY(-8px)}
+.menucard .it .kc{font:800 46px var(--sans);letter-spacing:-.02em}
+.menucard .ds{font-size:23px;color:#6d6457;font-style:italic;margin:0 0 26px}
+.menucard .it.sm{font-size:30px;color:#6d6457}
+.menucard .it.sm .kc{font-size:30px;color:#6d6457}
+.claim{font-size:64px;font-weight:800;letter-spacing:-.03em;line-height:1.05;margin:0 0 40px}
+.qa{display:flex;gap:22px;align-items:flex-start;margin:0 0 30px}
+.qa .n{flex:none;width:58px;height:58px;border-radius:50%;border:2px solid var(--teal);display:flex;align-items:center;justify-content:center;font:700 26px var(--mono);color:var(--teal)}
+.qa .t{font-size:34px;line-height:1.25;font-weight:600}
+.qa .t small{display:block;font-size:24px;color:var(--mute);font-weight:400;margin-top:6px}
+/* S3 facts */
+.fact{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:34px 38px;display:flex;flex-direction:column;gap:16px}
+.fact .big{font:800 88px/1 var(--sans);letter-spacing:-.045em;color:var(--teal)}
+.fact .big.am{color:var(--amber)}
+.fact p{margin:0;font-size:27px;line-height:1.38;color:var(--mute)}
+.fact p b{color:var(--text)}
+.divide{display:grid;grid-template-columns:1fr 70px 1fr;align-items:center;margin-top:36px;background:linear-gradient(90deg,rgba(20,224,196,.07),rgba(255,178,36,.07));border:1px solid var(--line);border-radius:22px;padding:30px 40px}
+.divide .a,.divide .b{font-size:36px;font-weight:700;letter-spacing:-.02em}
+.divide .a small,.divide .b small{display:block;font-size:22px;font-weight:500;color:var(--mute);margin-top:6px;letter-spacing:0}
+.divide .x{font:800 54px var(--sans);color:var(--dim);text-align:center}
+/* S4 table */
+table.calc{border-collapse:collapse;width:100%;font-size:30px}
+table.calc th{font:600 19px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);text-align:right;padding:0 22px 16px;border-bottom:1px solid var(--line2)}
+table.calc th:first-child,table.calc td:first-child{text-align:left;padding-left:0}
+table.calc td{padding:17px 22px;text-align:right;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:30px}
+table.calc td:first-child{font-family:var(--sans);font-weight:600}
+table.calc tr.tot td{border-bottom:none;font-weight:800;font-size:34px;padding-top:22px}
+table.calc .sv{background:rgba(255,178,36,.07)}
+table.calc .up{color:var(--amber);font-weight:700}
+table.calc tr.sauce.hl td{background:rgba(255,178,36,.18)}
+.pill{display:inline-block;font:700 20px var(--mono);padding:4px 10px;border-radius:8px;background:var(--tealDim);color:var(--teal);margin-left:10px;vertical-align:middle}
+.pill.am{background:var(--amberDim);color:var(--amber)}
+.verdict{font-size:34px;font-weight:700;line-height:1.3}
+/* seal */
+.seal text{font-family:var(--sans)}
+/* S5 reveal */
+.reveal-wm{font:800 120px/1 var(--sans);letter-spacing:-.05em;margin:0 0 24px}
+.reveal-wm b{color:var(--teal);font-weight:800}
+.not-health{display:flex;gap:18px;align-items:center;border:1.5px solid rgba(255,107,91,.55);background:rgba(255,107,91,.07);border-radius:16px;padding:18px 24px;font-size:26px;line-height:1.3}
+.trustbox{display:flex;gap:18px;align-items:center;border:2px solid rgba(20,224,196,.7);background:linear-gradient(135deg,rgba(20,224,196,.20),rgba(20,224,196,.05));border-radius:18px;padding:18px 24px;font-size:24px;line-height:1.3;color:var(--mute);margin-top:10px;box-shadow:0 0 40px rgba(20,224,196,.15)}
+.trustbox b{font-size:27px}
+.trustbox .ck{flex:none;width:46px;height:46px;border-radius:50%;background:var(--teal);color:#06201c;display:flex;align-items:center;justify-content:center;font:800 28px var(--sans)}
+.not-health .x{flex:none;width:42px;height:42px;border-radius:50%;background:var(--coral);color:#111;display:flex;align-items:center;justify-content:center;font:800 26px var(--sans)}
+/* S6 meal interactive */
+.meal{display:grid;grid-template-columns:720px 1fr;gap:56px;align-items:start}
+.sl{display:grid;grid-template-columns:150px 1fr 150px;align-items:center;gap:18px;padding:14px 0;border-bottom:1px solid var(--line)}
+.sl .nm{font-size:27px;font-weight:700}
+.sl .nm small{display:block;font:500 17px var(--mono);color:var(--dim);margin-top:4px}
+.sl .val{font:700 30px var(--mono);text-align:right}
+.sl .val small{display:block;font:500 17px var(--mono);color:var(--dim)}
+.sl .val .d{color:var(--amber)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--teal) var(--p,50%),#2a363f var(--p,50%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:8px;background:#2a363f}
+input[type=range]::-moz-range-progress{height:8px;border-radius:8px;background:var(--teal)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;border:4px solid var(--teal);margin-top:-11px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:4px solid var(--teal)}
+.btnrow{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap}
+.btn{font:600 21px var(--sans);color:var(--text);background:#1b252c;border:1.5px solid var(--line2);border-radius:12px;padding:12px 20px;cursor:pointer}
+.btn:hover{border-color:var(--teal)}
+.btn.on{background:var(--teal);color:#06201c;border-color:var(--teal)}
+.out .tot{font:800 120px/1 var(--sans);letter-spacing:-.05em}
+.out .tot small{font-size:40px;color:var(--mute);font-weight:600;letter-spacing:-.01em;margin-left:8px}
+.out .dev{font:700 40px var(--mono);margin-top:10px}
+.bandviz{margin-top:30px}
+.gradekey{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}
+.gk{border:1.5px solid var(--line2);border-radius:16px;padding:16px 20px;transition:all .25s}
+.gk .g{font:800 46px/1 var(--sans)}
+.gk .b{font:700 22px var(--mono);color:var(--mute);margin-top:6px}
+.gk .nm{font-size:21px;color:var(--mute);margin-top:6px}
+.gk.hit{border-color:var(--teal);background:var(--tealDim)}
+.gk.hit .g{color:var(--teal)}
+/* S7 process */
+.pm text{font-family:var(--sans)}
+.layer{display:flex;gap:22px;align-items:flex-start;padding:22px 0;border-bottom:1px solid var(--line)}
+.layer:last-child{border-bottom:none}
+.layer .k{flex:none;width:56px;height:56px;border-radius:14px;background:var(--tealDim);color:var(--teal);font:800 28px var(--mono);display:flex;align-items:center;justify-content:center}
+.layer h4{margin:0 0 6px;font-size:30px;letter-spacing:-.01em}
+.layer p{margin:0;font-size:23px;line-height:1.35;color:var(--mute)}
+/* waffles */
+.waf{display:grid;gap:9px}
+.waf i{display:block;width:30px;height:30px;border-radius:50%;background:var(--teal)}
+.waf i.b{background:var(--amber)}
+.waf i.c{background:var(--coral)}
+.legend{display:flex;gap:30px;font-size:22px;color:var(--mute);align-items:center;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:10px}
+.legend i{width:20px;height:20px;border-radius:50%;display:inline-block;background:var(--teal)}
+.legend i.b{background:var(--amber)} .legend i.c{background:var(--coral)}
+.period{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:32px 36px}
+.period h3{margin:0;font-size:36px;letter-spacing:-.02em}
+.period .pct{font:800 96px/1 var(--sans);letter-spacing:-.05em;margin:18px 0 6px}
+.period .sub{font-size:23px;color:var(--mute);margin-bottom:24px}
+.period .mx{font:600 22px var(--mono);color:var(--mute);margin-top:22px}
+.period .mx b{color:var(--text)}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px 26px;display:flex;flex-direction:column;gap:12px}
+.item h4{margin:0;font-size:28px}
+.item .w{font:600 20px var(--mono);color:var(--mute)}
+.item.hot{border-color:rgba(255,107,91,.6);background:linear-gradient(180deg,rgba(255,107,91,.08),var(--panel))}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:0;border-radius:24px;overflow:hidden;border:1px solid var(--line)}
+.vs>div{padding:34px 40px}
+.vs .l{background:rgba(20,224,196,.07)}
+.vs .r{background:rgba(255,107,91,.09)}
+.vs .lab{font:600 20px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.vs .v{font:800 92px/1 var(--sans);letter-spacing:-.045em;margin:12px 0 8px}
+.vs .s{font-size:25px;color:var(--mute)}
+/* control chart */
+.ccwrap{display:grid;grid-template-columns:1fr 470px;gap:44px;align-items:start}
+.cc text{font-family:var(--mono)}
+.cc .ph{transition:opacity .45s}
+.cc[data-show="0"] .ph1,.cc[data-show="0"] .ph2,.cc[data-show="0"] .ph3,
+.cc[data-show="1"] .ph2,.cc[data-show="1"] .ph3,
+.cc[data-show="2"] .ph3{opacity:0}
+.cc[data-focus="0"] .ph1,.cc[data-focus="0"] .ph2,.cc[data-focus="0"] .ph3,
+.cc[data-focus="1"] .ph0,.cc[data-focus="1"] .ph2,.cc[data-focus="1"] .ph3,
+.cc[data-focus="2"] .ph0,.cc[data-focus="2"] .ph1,.cc[data-focus="2"] .ph3,
+.cc[data-focus="3"] .ph0,.cc[data-focus="3"] .ph1,.cc[data-focus="3"] .ph2{opacity:.28}
+.cc[data-show="0"][data-focus="0"] .ph1,.cc[data-show="0"][data-focus="0"] .ph2,.cc[data-show="0"][data-focus="0"] .ph3,
+.cc[data-show="1"][data-focus="1"] .ph2,.cc[data-show="1"][data-focus="1"] .ph3,
+.cc[data-show="2"][data-focus="2"] .ph3{opacity:0}
+.segbtn{display:flex;gap:8px;flex-wrap:wrap}
+.segbtn .btn{font-size:19px;padding:10px 15px}
+.callout{margin-top:22px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px 28px}
+.callout .ttl{font:700 30px var(--sans);margin:0 0 16px;letter-spacing:-.01em}
+.callout .ln{display:grid;grid-template-columns:110px 1fr;gap:14px;font-size:22px;line-height:1.38;color:var(--mute);padding:10px 0;border-top:1px solid var(--line)}
+.callout .ln b{font:700 17px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--teal);padding-top:4px}
+.callout .so{margin-top:14px;font-size:22px;line-height:1.38;color:var(--text)}
+/* fishbone */
+.fb text{font-family:var(--sans)}
+.check{display:grid;grid-template-columns:1fr;gap:0}
+.check .c{padding:15px 0;border-bottom:1px solid var(--line);font-size:22px;line-height:1.35;color:var(--mute)}
+.check .c b{display:block;font-size:24px;color:var(--text);margin-bottom:3px}
+.impact{margin-top:20px;border-radius:18px;padding:22px 26px;background:var(--amberDim);border:1.5px solid rgba(255,178,36,.5)}
+.impact .v{font:800 56px/1 var(--sans);color:var(--amber);letter-spacing:-.03em}
+.impact p{margin:8px 0 0;font-size:21px;line-height:1.35;color:#e8dcc6}
+/* explorer */
+.ex{display:grid;grid-template-columns:1fr 520px;gap:50px;align-items:start}
+.chk{display:flex;align-items:center;gap:16px;font-size:25px;padding:12px 0;cursor:pointer;color:var(--text)}
+.chk input{width:30px;height:30px;accent-color:var(--teal);cursor:pointer}
+.res{border-radius:24px;padding:30px 34px;border:2px solid var(--line2);background:var(--panel);text-align:left}
+.res .cg{font:600 20px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.res .gl{font:800 150px/1 var(--sans);letter-spacing:-.05em;margin:6px 0}
+.res .st{font-size:28px;font-weight:700;line-height:1.25}
+.res .st small{display:block;font-size:21px;color:var(--mute);font-weight:400;margin-top:8px}
+.exseal{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+.exseal .cg{font:600 20px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.exseal .seal{transition:filter .4s;filter:drop-shadow(0 0 26px var(--glow,rgba(255,178,36,.25)))}
+.exseal .st{font-size:28px;font-weight:700;line-height:1.25;max-width:520px}
+.exseal .st small{display:block;font-size:20px;color:var(--mute);font-weight:400;margin-top:6px}
+.chk{border-radius:14px;padding:12px 16px!important;margin:6px 0;border:1.5px solid var(--line);transition:background .4s,border-color .4s}
+.chk.on{background:rgba(20,224,196,.13);border-color:rgba(20,224,196,.6)}
+.dm:nth-child(1){border-top-color:#14E0C4}.dm:nth-child(2){border-top-color:#3fd0ff}.dm:nth-child(3){border-top-color:#FFB224}.dm:nth-child(4){border-top-color:#FF6B5B}.dm:nth-child(5){border-top-color:#a98bff}
+.dm:nth-child(2) .L{color:#3fd0ff}.dm:nth-child(3) .L{color:#FFB224}.dm:nth-child(4) .L{color:#FF6B5B}.dm:nth-child(5) .L{color:#a98bff}
+.res.pend{border-color:rgba(255,178,36,.6)} .res.pend .gl{color:var(--amber)}
+.res.ok{border-color:var(--teal)} .res.ok .gl{color:var(--teal)}
+.res.none{border-color:rgba(255,107,91,.6)} .res.none .gl{color:var(--coral)}
+.dmaic{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:auto}
+.dm{border-top:4px solid var(--teal);background:var(--panel);border-radius:0 0 16px 16px;padding:16px 18px}
+.dm .L{font:800 40px/1 var(--sans);color:var(--teal)}
+.dm .N{font:700 20px var(--mono);letter-spacing:.08em;text-transform:uppercase;margin:6px 0 6px}
+.dm p{margin:0;font-size:19px;line-height:1.35;color:var(--mute)}
+/* lifecycle */
+.lc{position:relative;margin-top:6px}
+.lcsteps{display:grid;grid-template-columns:repeat(6,1fr);gap:0;position:relative}
+.lcsteps::before{content:"";position:absolute;left:8%;right:8%;top:43px;height:3px;background:var(--line2)}
+.st6{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;cursor:pointer;background:none;border:none;color:var(--text);padding:0 6px}
+.st6 .dot{width:88px;height:88px;border-radius:50%;background:var(--bg);border:3px solid var(--line2);display:flex;align-items:center;justify-content:center;font:800 32px var(--mono);color:var(--mute);transition:all .25s;position:relative;z-index:1}
+.st6 .lb{margin-top:14px;font-size:23px;font-weight:700;line-height:1.2;color:var(--mute)}
+.st6.done .dot{border-color:var(--teal2);color:var(--teal2)}
+.st6.cur .dot{background:var(--teal);border-color:var(--teal);color:#06201c;box-shadow:0 0 0 10px rgba(20,224,196,.15)}
+.st6.cur .lb{color:var(--text)}
+.lcbody{display:grid;grid-template-columns:1fr 680px;gap:56px;margin-top:64px}
+.lcd h3{font-size:46px;margin:0 0 14px;letter-spacing:-.02em}
+.lcd p{font-size:30px;line-height:1.42;color:var(--mute);margin:0 0 14px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.chip{font-size:22px;padding:8px 14px;border-radius:999px;border:1.5px solid rgba(255,178,36,.5);color:#ffd793;background:rgba(255,178,36,.07)}
+.reg{background:#F4F7F8;color:#0B1216;border-radius:22px;padding:28px 170px 28px 32px;font-size:24px;position:relative}
+.reg .rh{margin-right:0}
+.reg .rh{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:14px}
+.reg .rh .t{font:800 22px var(--sans)}
+.reg .rr{display:grid;grid-template-columns:170px 1fr;padding:12px 0;border-top:1px solid #d5dde1}
+.reg .rr span:first-child{font:600 15px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#5b6b74;padding-top:4px}
+.reg .stat{font-weight:800}
+.reg .qr{position:absolute;right:30px;bottom:26px}
+.reg .rseal{position:absolute;right:16px;top:14px}
+.lcnav{position:absolute;left:120px;bottom:92px;display:flex;gap:12px}
+.reg .concept{font:700 14px var(--mono);letter-spacing:.12em;color:#9a5a00;border:1.5px solid #e2a640;border-radius:999px;padding:5px 10px}
+/* business */
+.biz{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:28px}
+.biz .card{padding:28px 30px}
+.biz .card h3{font-size:30px}
+.rv{display:grid;grid-template-columns:44px 1fr;gap:14px;padding:12px 0;border-top:1px solid var(--line);font-size:22px;line-height:1.32;color:var(--mute)}
+.rv .i{font:800 24px var(--mono);color:var(--teal)}
+.rv b{display:block;font-size:24px;margin-bottom:2px}
+.path{display:flex;align-items:center;gap:14px;margin-top:26px;flex-wrap:wrap}
+.path .p{font-size:23px;font-weight:700;padding:12px 20px;border-radius:12px;border:1.5px solid var(--line2);color:var(--mute)}
+.path .p.now{border-color:var(--teal);color:var(--teal);background:var(--tealDim)}
+.path .ar{color:var(--dim);font:700 26px var(--mono)}
+.indep{display:flex;gap:16px;align-items:center;margin-top:20px;font-size:24px;color:var(--text);padding:18px 24px;border-radius:16px;background:#0f1519;border:1px solid var(--line)}
+/* validation */
+.vgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.vq{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px 28px}
+.vq .q{font:600 17px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--amber);margin-bottom:10px}
+.vq h4{margin:0 0 8px;font-size:29px;line-height:1.18;letter-spacing:-.01em}
+.vq p{margin:0;font-size:21px;line-height:1.38;color:var(--mute)}
+.milestone{margin-top:28px;display:flex;align-items:center;gap:26px;border-radius:22px;padding:26px 34px;background:linear-gradient(90deg,rgba(20,224,196,.16),rgba(20,224,196,.03));border:1.5px solid rgba(20,224,196,.55)}
+.milestone .k{font:700 19px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--teal);flex:none}
+.milestone .t{font-size:32px;font-weight:700;letter-spacing:-.01em;line-height:1.25}
+/* close */
+.close{justify-content:center;align-items:flex-start;padding-left:170px}
+.close .mega em{font-style:normal;color:var(--teal)}
+/* appendix */
+.appx .h1{font-size:62px;margin-bottom:22px}
+.appx .kicker{color:var(--amber)}
+.ap{font-size:23px;line-height:1.45;color:var(--mute)}
+.ap b{color:var(--text)}
+.eq{font:600 26px/1.5 var(--mono);color:var(--text);background:#0f1519;border:1px solid var(--line);border-radius:14px;padding:16px 22px;margin:8px 0 14px}
+.eq small{display:block;font:400 19px/1.4 var(--sans);color:var(--mute);margin-top:4px}
+table.t2{border-collapse:collapse;width:100%;font-size:22px}
+table.t2 th{font:600 16px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim);text-align:right;padding:8px 14px;border-bottom:1px solid var(--line2)}
+table.t2 td{padding:10px 14px;text-align:right;border-bottom:1px solid var(--line);font-family:var(--mono);color:var(--text)}
+table.t2 th:first-child,table.t2 td:first-child{text-align:left;font-family:var(--sans)}
+table.t2 tr.tot td{font-weight:800;border-bottom:none}
+.qa2{display:grid;grid-template-columns:1fr;gap:18px}
+.qa2 .card{padding:24px 30px}
+.qa2 h3{font-size:28px;margin:0 0 8px;color:var(--teal)}
+.qa2 p{font-size:22px;line-height:1.42;margin:0;color:var(--mute)}
+.srcl{font-size:20px;line-height:1.45;color:var(--mute);margin:0;padding-left:28px}
+.srcl li{margin:0 0 12px}
+.srcl a{color:var(--teal);text-decoration:none;word-break:break-all}
+.srcl .d{font-family:var(--mono);color:var(--amber);font-size:17px}
+
+
+/* hook log card */
+.logcard{margin-top:40px;width:760px;background:#10181d;border:1.5px solid var(--line2);border-radius:20px;padding:22px 28px;font-family:var(--mono)}
+.logcard .lc-h{display:flex;justify-content:space-between;font-size:19px;letter-spacing:.12em;color:var(--dim)}
+.logcard .lc-h .ok{color:var(--teal);letter-spacing:.04em}
+.logcard .lc-r{display:flex;justify-content:space-between;font:700 36px var(--sans);margin-top:12px}
+.logcard .lc-r .mono{font-family:var(--mono)}
+.logcard .lc-s{font-size:18px;color:var(--dim);margin-top:6px}
+/* magnitude chain */
+.chain{display:grid;grid-template-columns:1fr 150px 1fr 150px 1fr 170px 1.1fr;align-items:stretch;gap:0}
+.cn{background:var(--panel);border:1.5px solid var(--line2);border-radius:20px;padding:18px 22px;transition:border-color .2s}
+.cn .cl{font:600 17px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.cn .cv{font:800 62px/1.05 var(--sans);letter-spacing:-.04em;margin-top:8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cn .cs{font-size:20px;color:var(--mute)}
+.cn.hot{border-color:var(--teal);background:linear-gradient(180deg,rgba(20,224,196,.10),var(--panel))}
+.ca{display:flex;flex-direction:column;align-items:center;justify-content:center;font:600 17px var(--mono);color:var(--mute);text-align:center;padding:0 6px}
+.ca i{font-style:normal;font-size:40px;color:var(--teal);line-height:1}
+.magrow{display:grid;grid-template-columns:1060px 1fr;gap:40px;margin-top:22px;align-items:start}
+.magctl .ctx{margin-top:22px;background:#0f1519;border:1px solid var(--line);border-radius:16px;padding:16px 20px;font-size:21px;line-height:1.38;color:var(--mute)}
+/* regulation */
+.q3{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.qc{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:26px 28px;display:flex;flex-direction:column;gap:12px}
+.qc .qn{font:700 19px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--teal)}
+.qc .qb{font-size:29px;font-weight:700;line-height:1.22;letter-spacing:-.01em}
+.qc p{margin:0;font-size:21px;line-height:1.4;color:var(--mute)}
+.qc .src{margin-top:auto}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+  .slide{transform:none!important}
+  .f{transform:none!important}
+}
+/* print */
+@page{size:1920px 1080px;margin:0}
+@media print{
+  html,body{overflow:visible;height:auto;background:var(--bg);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #deck{position:static;background:none}
+  #stage{position:static;transform:none!important;width:1920px;height:auto;overflow:visible;background:none}
+  .slide{position:relative;inset:auto;width:1920px;height:1080px;opacity:1!important;visibility:visible!important;transform:none!important;page-break-after:always;break-after:page;background:var(--bg);overflow:hidden}
+  .slide.light{background:#F4F7F8}
+  .f{opacity:1!important;transform:none!important}
+  .cc .ph{opacity:1!important}
+  #chrome,#navbtns,#help,#overview,#npanel,#fsHint{display:none!important}
+}
+</style>
+</head>
+<body>
+<div id="deck">
+<div id="stage">
+
+<!-- =========================================================
+     1 · HOOK
+========================================================= -->
+<section class="slide hook" data-title="You counted every calorie" data-t="35" data-chrome="off">
+  <p class="mega">You counted<br>every calorie.</p>
+  <div class="log f" data-f="1">
+    <div>Day 41 · breakfast <span>420</span> · lunch <span>600</span> · dinner <span>650</span> <span class="ok">✓ logged</span></div>
+  </div>
+  <div class="l2 f" data-f="2">The scale didn’t move.</div>
+  <div class="l3 f" data-f="3">What if the number you counted<br><em>was never checked?</em></div>
+  <div class="fine">A hypothetical. Weight depends on many things. This talk is about one of them: the number on the menu.</div>
+  <aside class="notes">
+  <p><b>[0:00 → 0:35]</b> · 35s</p>
+  <p>Start in silence on the first line. Let it sit.</p>
+  <p>“Picture someone who does everything right. Every meal goes into the app. [click] Day forty-one: breakfast, lunch, dinner, all logged, all inside the plan.</p>
+  <p>[click] And the scale doesn’t move.</p>
+  <p>Now, weight depends on a lot of things: sleep, activity, water, biology. I’m not going to pretend otherwise. But there’s one input this person never questioned, and that’s the number printed on the menu.</p>
+  <p>[click] What if that number was never checked?”</p>
+  <p><i>Transition:</i> “Let’s look at one of those numbers.”</p>
+  </aside>
+</section>
+
+<!-- =========================================================
+     2 · A NUMBER IS A CLAIM
+========================================================= -->
+<section class="slide" data-title="Who checked the 600?" data-t="35">
+  <div class="kicker">The problem</div>
+  <h1 class="h1">Who checked the <em>600</em>?</h1>
+  <div class="row" style="gap:90px;align-items:center;flex:1;padding-bottom:40px">
+    <div class="menucard">
+      <div class="mh">MENU · ILLUSTRATIVE</div>
+      <div class="it"><span>Grilled Chicken Bowl</span><span class="dots"></span><span class="kc">600 kcal</span></div>
+      <p class="ds">rice · grilled chicken · house sauce · vegetables</p>
+      <div class="it sm"><span>Chicken Salad</span><span class="dots"></span><span class="kc">450 kcal</span></div>
+      <div class="it sm"><span>Chicken Wrap</span><span class="dots"></span><span class="kc">500 kcal</span></div>
+    </div>
+    <div class="grow">
+      <div class="claim f" data-f="1">Until someone checks it,<br>that number is a <span class="amber">claim.</span></div>
+      <div class="qa f" data-f="2"><div class="n">1</div><div class="t">Is the arithmetic right?<small>Right energy values, raw vs. cooked weights, the current recipe</small></div></div>
+      <div class="qa f" data-f="3"><div class="n">2</div><div class="t">Does the kitchen serve what the arithmetic assumed?<small>Real scoops, real sauce, at every hour of service</small></div></div>
+    </div>
+  </div>
+  <aside class="notes">
+  <p><b>[0:35 → 1:10]</b> · 35s</p>
+  
+  <p>“Here’s a typical health-restaurant menu. Grilled chicken bowl, 600 calories. Where does the 600 come from? Usually someone entered a recipe into a spreadsheet or a calculator.</p>
+  <p>[click] So until someone checks it, that number is really a claim.</p>
+  <p>And a claim like this can fail in two places. [click] First, the arithmetic: the right energy values, cooked versus raw weights, the current version of the recipe. [click] Second, the kitchen: is the meal that gets served the meal the arithmetic assumed? Every scoop, at every hour.</p>
+  <p>Keep those two questions in mind. Everything we designed answers them.”</p>
+  <p><i>Transition:</i> “Why does this matter here, and why now?”</p>
+  </aside>
+</section>
+
+<!-- =========================================================
+     3 · SAUDI CONTEXT
+========================================================= -->
+<section class="slide" data-title="Shown is not the same as shown to be right" data-t="40">
+  <div class="kicker">Why here, why now</div>
+  <h1 class="h1">Saudi menus already <em>show</em> calories.<br>Showing they’re <span class="am">right</span> is a different job.</h1>
+  <div class="row" style="gap:28px;margin-top:8px">
+    <div class="fact grow f" data-f="1">
+      <div class="big">2019</div>
+      <p><b>Calorie display became mandatory</b> on Saudi restaurant and café menus on 1 January 2019, set by the SFDA.</p>
+      <div class="src">Saudi Gazette, 1 Jan 2019 · see A9</div>
+    </div>
+    <div class="fact grow f" data-f="1">
+      <div class="big">2025</div>
+      <p>Since <b>1 July 2025</b>, menus also need caffeine content, high-salt icons and <b>time-to-burn-off</b> labels.</p>
+      <div class="src">SFDA news, 27 Feb 2025 · see A9</div>
+    </div>
+    <div class="fact grow f" data-f="2">
+      <div class="big am">59.1%</div>
+      <p>of Saudi adults reported <b>≥150 minutes</b> of physical activity a week in 2025. That’s a big, active audience reading those numbers.</p>
+      <div class="src">GASTAT National Health Survey 2025 (self-reported), via Saudi Gazette · see A9</div>
+    </div>
+  </div>
+  <div class="divide f" data-f="3">
+    <div class="a teal">Required: display a number<small>Rules ask restaurants to provide calorie information</small></div>
+    <div class="x">≠</div>
+    <div class="b amber">Demonstrated: the number holds up<small>Independent evidence that served meals match it</small></div>
+  </div>
+  <div class="foot" style="margin-top:18px"><span class="src" style="color:var(--dim)">CalorieTrust is a proposal. It isn’t required by, part of, or endorsed by any regulation.</span></div>
+  <aside class="notes">
+  <p><b>[1:10 → 1:50]</b> · 40s</p>
+  
+  <p>“In Saudi Arabia these numbers are already everywhere. [click] Calorie display on restaurant and café menus has been mandatory since January 2019. And since July 2025 the SFDA added caffeine content, high-salt icons and labels showing how long it takes to burn a meal off.</p>
+  <p>[click] Plenty of people are reading those labels. GASTAT reports that 59 percent of adults met the 150-minutes-a-week activity threshold in 2025. That’s self-reported, but it’s a large, engaged audience.</p>
+  <p>[click] Look at what the rules ask for, though: <i>display</i> a number. Showing that the number holds up in a busy kitchen is a separate job. To be clear, no regulation requires what we’re proposing, and nobody has endorsed it. We’re pointing at the gap between displayed and demonstrated.”</p>
+  <p><i>Transition:</i> “Let me show you how that gap opens, using one meal.”</p>
+  </aside>
+</section>
+
+<!-- =========================================================
+     4 · WORKED MEAL (static build)
+========================================================= -->
+<section class="slide" data-title="Perfect math, missed meal" data-t="60">
+  <div class="kicker">One meal, two versions <span class="tag" style="margin-left:18px;vertical-align:middle">Illustrative · not a measured customer result</span></div>
+  <h1 class="h1">The math can be perfect, and the meal <span class="am">still misses.</span></h1>
+  <div class="row" style="gap:64px;align-items:flex-start;margin-top:6px">
+    <table class="calc" style="flex:1">
+      <thead><tr><th>Chicken bowl</th><th>kcal / g</th><th>Recipe g</th><th>Recipe kcal</th><th class="f" data-f="2">Served g</th><th class="f" data-f="2">Served kcal</th></tr></thead>
+      <tbody>
+        <tr><td>Cooked rice</td><td>1.30</td><td>200</td><td>260.00</td><td class="sv f" data-f="2"><span class="up">205</span></td><td class="sv f" data-f="2">266.50</td></tr>
+        <tr><td>Cooked chicken</td><td>1.65</td><td>140</td><td>231.00</td><td class="sv f" data-f="2"><span class="up">145</span></td><td class="sv f" data-f="2">239.25</td></tr>
+        <tr class="sauce" id="sauceRow"><td>Sauce</td><td>4.00</td><td>20</td><td>80.00</td><td class="sv f" data-f="2"><span class="up">25</span></td><td class="sv f" data-f="2">100.00</td></tr>
+        <tr><td>Vegetables</td><td>0.29</td><td>100</td><td>29.00</td><td class="sv f" data-f="2">100</td><td class="sv f" data-f="2">29.00</td></tr>
+        <tr class="tot"><td>Total</td><td></td><td>460</td><td class="teal">600.00</td><td class="sv f" data-f="2">475</td><td class="sv f amber" data-f="2">634.75</td></tr>
+      </tbody>
+    </table>
+    <div style="width:520px" class="col">
+      <div class="verdict f" data-f="1"><span class="teal">✓ The arithmetic is right.</span><br><span class="mute" style="font-weight:500;font-size:27px">Recipe total = declared 600 kcal.</span></div>
+      <div class="f" data-f="2" style="margin-top:36px">
+        <div class="num amber">+5.79%</div>
+        <div class="body" style="margin-top:8px">+34.75 kcal from 5 g more rice, chicken and sauce. Nobody would notice it on the plate.</div>
+      </div>
+      <div class="f" data-f="3" style="margin-top:36px">
+        <div class="verdict">5 g of sauce = <span class="amber">20</span> of the 34.75 extra kcal.</div>
+        <div class="body" style="margin-top:8px">The densest component moves the number most.</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot f" data-f="4" style="font-size:34px;font-weight:700;letter-spacing:-.01em">So how far off is acceptable? <span class="mute" style="font-weight:500">And who decides?</span></div>
+  <aside class="notes">
+  <p><b>[1:50 → 2:50]</b> · 60s</p>
+  <p>This is the only meal example in the talk. Say “illustrative” once.</p>
+  <p>“Here’s the bowl’s recipe: 200 grams of rice, 140 of chicken, 20 of sauce, 100 of vegetables. Multiply each by its energy density, add it up, and you get exactly 600. [click] So the arithmetic is right.</p>
+  <p>[click] Now a real serving: five grams more rice, five more chicken, five more sauce. You couldn’t see that on the plate. But the bowl is now about 635 calories, 5.8 percent over the label.</p>
+  <p>[click] And look at where it comes from. Five grams of sauce account for 20 of those 35 extra calories, because sauce is four calories a gram. The small, dense components move the number most.</p>
+  <p>This is an illustrative example, not a measured result. [click] But it raises the obvious question: how far off is acceptable? And who gets to decide?”</p>
+  <p><i>Transition:</i> “Before we answer that, let’s see what a gap like this adds up to.”</p>
+  </aside>
+</section>
+
+<!-- =========================================================
+     2 · MAGNITUDE DEMO
+========================================================= -->
+<section class="slide" data-title="Small gaps don’t stay small" data-t="65" id="s-mag">
+  <div class="kicker">What-if calculator <span class="tag" style="margin-left:18px;vertical-align:middle">Hypothetical · not a measured result</span></div>
+  <h1 class="h1" style="font-size:78px;margin-bottom:22px">Small gaps <span class="am">don’t stay small.</span></h1>
+  <div class="chain" id="magChain">
+    <div class="cn"><div class="cl">Plate vs. logged</div><div class="cv" id="mgDev">+10.0%</div><div class="cs">deviation</div></div>
+    <div class="ca"><span id="mgOp1">× 2,000 kcal</span><i>→</i></div>
+    <div class="cn"><div class="cl">Per day</div><div class="cv" id="mgDay">+200</div><div class="cs">kcal</div></div>
+    <div class="ca"><span>× 30 days</span><i>→</i></div>
+    <div class="cn"><div class="cl">Per month</div><div class="cv" id="mgWk">+6,000</div><div class="cs">kcal</div></div>
+    <div class="ca"><span>÷ 7,700 kcal/kg</span><i>→</i></div>
+    <div class="cn hot"><div class="cl">Per month, approx.</div><div class="cv" id="mgKg">≈ +0.78</div><div class="cs">kg</div></div>
+  </div>
+  <div class="magrow">
+    <svg id="magSvg" viewBox="0 0 1060 400" width="1060" height="400" aria-label="Monthly weight change versus deviation"></svg>
+    <div class="magctl">
+      <div class="src" style="margin-bottom:6px">deviation, plate vs. logged number</div>
+      <div class="presets" id="mgDevBtns"><button class="btn" data-d="5">+5%</button><button class="btn" data-d="10">+10%</button><button class="btn" data-d="15">+15%</button><button class="btn ghost" id="mgPlay" aria-label="Replay sweep">▶ Sweep</button></div>
+      <input type="range" id="mgR" min="-20" max="20" step="0.5" value="10" aria-label="Deviation percent" style="margin-top:4px">
+      <div class="src" style="margin:14px 0 6px">share of daily intake eaten at restaurants</div>
+      <div class="presets" id="mgShBtns"><button class="btn" data-s="35">35%</button><button class="btn" data-s="70">70%</button><button class="btn" data-s="100">100%</button><div class="mono" style="font-size:26px;font-weight:800;margin-left:auto;align-self:center"><span id="mgSv">100</span>%</div></div>
+      <input type="range" id="mgS" min="10" max="100" step="5" value="100" aria-label="Share of intake from restaurants" style="margin-top:4px">
+      <div id="mgShareNote" style="font-size:19px;color:var(--amber);margin-top:4px">100% is the worst-case upper bound, not a typical share.</div>
+      <div class="ctx f" data-f="1">
+        <div class="src" style="margin-bottom:6px">context · United States, 2011 · not Saudi data</div>
+        Lab-tested restaurant foods were accurate <b>on average</b>, but <b>19%</b> of items held &gt;100 kcal more than stated.
+        <div class="src" style="margin-top:6px">Urban et al., JAMA 2011 · see A10</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot" style="font-size:19px;color:var(--dim);line-height:1.4;gap:6px 22px">
+    <span>+ = the plate holds more than the logged number.</span>
+    <span>2,000 kcal = the adult daily figure SFDA requires on menus.</span>
+    <span>30-day month. 7,700 kcal/kg is a common approximation; real change is slower and varies by person.</span>
+    <span>No claim about how far any restaurant deviates.</span>
+  </div>
+  <aside class="notes">
+  <p><b>[2:50 → 3:55]</b> · 65s</p>
+  <p>The sweep plays by itself and stops at +10%. Then use the buttons: +5 / +10 / +15%, and 35 / 70 / 100% share.</p>
+  <p>“Is a gap like that a big deal? Let’s scale it up. [sweep stops at 10%] Say the plate holds 10 percent more than the number you logged. On a 2,000-calorie day, which is the figure Saudi menus have to print, that’s 200 extra calories a day. Over a month, 6,000. Using the common rule of thumb of 7,700 calories per kilogram, that’s roughly 0.8 kilograms a month.</p>
+  <p>[click +5%] At 5 percent it’s about 0.4 kilograms a month. [click +15%] At 15 percent, about 1.2.</p>
+  <p>[click 70%, then 35%] Most people don’t eat every meal out. At 70 percent of intake from restaurants, or 35 percent, it scales down. A hundred percent is the worst case, not a typical share.</p>
+  <p>Honest caveats: this is a what-if, not a measurement. The 7,700 rule is an approximation; real bodies change more slowly and differently. And I’m not claiming any restaurant is off by these amounts. [click] For context only: a 2011 US study lab-tested restaurant foods. On average they matched the label, but nearly one in five had over 100 calories more than stated.”</p>
+  <p><i>Transition:</i> “So someone needs to check the plate, not just the recipe. That’s why we propose CalorieTrust.”</p>
+  </aside>
+</section>
+
+<!-- =========================================================
+     5 · REVEAL
+========================================================= -->
+<section class="slide" data-title="Meet CalorieTrust" data-t="40">
+  <div class="kicker">The proposal</div>
+  <div class="row" style="gap:80px;align-items:center;flex:1">
+    <div class="grow">
+      <div class="reveal-wm">Calorie<b>Trust</b></div>
+      <p class="lead" style="color:var(--text);font-size:40px;line-height:1.25;max-width:1000px">An independent check of how closely a restaurant’s menu calories match the food it actually serves, <span class="teal">summed up as a graded seal.</span></p>
+      <div class="row f" data-f="1" style="gap:22px;margin-top:40px">
+        <div class="card grow"><h3><span class="teal mono">01</span>&nbsp; Is the calculation credible?</h3><p>Every covered item’s recipe basis is reviewed.</p></div>
+        <div class="card grow"><h3><span class="teal mono">02</span>&nbsp; Does real preparation support it?</h3><p>Real servings are measured across the working day.</p></div>
+      </div>
+      <div class="f" data-f="2" style="margin-top:24px;font-size:25px;color:var(--mute)">First market: <b>health-focused restaurants and meal-prep businesses in Saudi Arabia</b>, where the calorie count <i>is</i> the product.</div>
+    </div>
+    <div class="col" style="align-items:center;gap:20px;width:520px">
+      <div id="seal5"></div>
+      <span class="tag">Concept seal · proposed</span>
+      <div class="trustbox f" data-f="3"><div class="ck">✓</div><div><b>Your source of calorie trust.</b><br>Independent, measured on real plates, kept current.</div></div>
+    </div>
+  </div>
+  <aside class="notes">
+  <p><b>[3:55 → 4:35]</b> · 40s</p>
+  <p>First time the name appears. Slow down.</p>
+  <p>“This is CalorieTrust: an independent service that checks how closely a restaurant’s menu calories match the food it actually serves, and sums the result up as a graded seal.</p>
+  <p>[click] It answers the two questions from the start: the arithmetic and the kitchen. Is the calculation credible? And does real preparation support it?</p>
+  <p>[click] We’d start where the calorie count <i>is</i> the product: health-focused restaurants and meal-prep businesses here in Saudi Arabia, then cafés, fast food and chains later.</p>
+  <p>[click] The seal says it in two words: <b>Eat easy.</b> When you see it, the number on the menu has been checked on real plates, independently, and it’s kept current. It speaks to accuracy: the count is right. It makes no claim that the food is healthy.”</p>
+  <p><i>Transition:</i> “And the market that needs this is growing fast.”</p>
+  </aside>
+</section>
+
+<!-- =========================================================
+     4 · SAUDI HEALTH CONSCIOUSNESS
+========================================================= -->
+<section class="slide" data-title="A Kingdom on the move" data-t="40" id="s-ksa">
+  <div class="kicker">The market · why Saudi Arabia, why now</div>
+  <h1 class="h1" style="font-size:70px">Weekly activity: <span class="am">19%</span> → <em>59%</em> in six years.</h1>
+  <div class="row" style="gap:44px;align-items:flex-start">
+    <div style="width:1060px">
+      <svg id="trendSvg" viewBox="0 0 1060 520" width="1060" height="520" aria-label="Weekly physical activity participation in Saudi Arabia, 2015 to 2025"></svg>
+      <div class="src" style="margin-top:2px">Share of people practicing sports / physical activity weekly, as reported by Vision 2030 and its Quality of Life Program. The indicator’s definition was updated over time (2025 figure: adults, ≥150 min/week). See A11.</div>
+    </div>
+    <div class="grow col" style="gap:18px">
+      <div class="card f" data-f="1" style="padding:24px 28px;border-color:rgba(20,224,196,.55)">
+        <div class="src" style="margin-bottom:6px">the growing market</div>
+        <p style="font-size:25px;color:var(--text);line-height:1.35">Millions more people now exercise every week, and many of them <b class="teal">track what they eat.</b> They need menu numbers they can trust.</p>
+      </div>
+      <div class="card f" data-f="2" style="padding:22px 28px">
+        <div class="src" style="margin-bottom:8px">calorie labels · Riyadh survey, n = 435, data 2020</div>
+        <div class="row" style="gap:26px">
+          <div><div class="num teal" style="font-size:56px">83.9%</div><p style="font-size:20px">understand menu calorie labels</p></div>
+          <div><div class="num teal" style="font-size:56px">94.9%</div><p style="font-size:20px">want calorie posting required</p></div>
+        </div>
+        <div class="src" style="margin-top:8px">AlShehri &amp; AlMarzooqi, Front. Public Health 2022</div>
+      </div>
+      <div class="card f" data-f="2" style="padding:20px 28px">
+        <div class="row" style="gap:18px;align-items:baseline"><div class="num" style="font-size:52px">2,423</div><p style="font-size:20px">licensed gyms &amp; sports centres in 2024</p></div>
+        <div class="src" style="margin-top:6px">Ministry of Sport figures via Arab News, 2025</div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+  <p><b>[4:35 → 5:15]</b> · 40s</p>
+  <p>The chart draws itself when the slide opens.</p>
+  <p>“Why now, and why here? Look at how fast Saudi Arabia is moving. When Vision 2030 launched, about 13 percent of people exercised weekly. By 2019 it was 19 percent. By 2023, 37. And the Quality of Life Program reports 59 percent in 2025. That’s roughly three times in six years. One caveat: the indicator’s definition was updated along the way, so read it as the official trend, not a perfectly like-for-like series.</p>
+  <p>[click] Why does that matter to us? Many people who train every week also track what they eat. That’s the market that needs menu numbers it can trust.</p>
+  <p>[click] And the signals line up. In a Riyadh survey, 84 percent understood menu calorie labels and 95 percent wanted them required. And there were more than 2,400 licensed gyms and sports centres in 2024.”</p>
+  <p><i>Transition:</i> “So what exactly does the seal tell those customers?”</p>
+  </aside>
+</section>
+
+<!-- =========================================================
+     6 · GRADES + MEAL INTERACTIVE
+========================================================= -->
+<section class="slide" data-title="The seal answers: how close?" data-t="40" id="s-meal">
+  <div class="kicker">What the seal says <span class="tag" style="margin-left:18px;vertical-align:middle">Illustrative · drag the portions</span></div>
+  <h1 class="h1" style="font-size:74px">The seal answers one question: <em>how close?</em></h1>
+  <div class="meal">
+    <div>
+      <div id="sliders"></div>
+      <div class="btnrow">
+        <button class="btn" data-preset="recipe">Recipe spec</button>
+        <button class="btn" data-preset="example">Example serving</button>
+      </div>
+    </div>
+    <div class="out">
+      <div class="row" style="gap:40px;align-items:flex-end">
+        <div><div class="src" style="margin-bottom:8px">estimated serving</div><div class="tot"><span id="mTot">634.75</span><small>kcal</small></div></div>
+        <div style="padding-bottom:10px"><div class="src" style="margin-bottom:8px">vs declared 600 kcal</div><div class="dev" id="mDev">+5.79%</div></div>
+      </div>
+      <div class="bandviz"><svg id="bandSvg" viewBox="0 0 920 150" width="920" height="150" aria-label="Tolerance bands"></svg></div>
+      <div class="gradekey">
+        <div class="gk" data-g="A"><div class="g">A</div><div class="b">within ±5%</div><div class="nm">High Accuracy</div></div>
+        <div class="gk" data-g="B"><div class="g">B</div><div class="b">within ±10%</div><div class="nm">Standard Accuracy</div></div>
+        <div class="gk" data-g="C"><div class="g">C</div><div class="b">within ±15%</div><div class="nm">Baseline Accuracy</div></div>
+      </div>
+      <div id="mBand" style="font-size:25px;margin-top:16px;color:var(--text);font-weight:600"></div>
+    </div>
+  </div>
+  <div class="foot" style="justify-content:space-between;align-items:flex-end">
+    <div style="font-size:27px;font-weight:700;max-width:1050px">Across a sample, <span class="teal">the worst serving sets the candidate grade</span>, not the average.</div>
+    <div class="col" style="gap:8px;align-items:flex-end">
+      <span class="tag gray">Bands &amp; names: proposed design targets, not validated standards</span>
+      <span class="tag gray">A grade describes sampled servings, not a guarantee for every serving</span>
+    </div>
+  </div>
+  <aside class="notes">
+  <p><b>[5:15 → 5:55]</b> · 40s</p>
+  <p>Live demo. Drag the sauce slider; the slide works untouched.</p>
+  <p>“The seal answers one question: how close is the meal to its number? We propose three bands. A means within 5 percent, B within 10, C within 15. Proposed consumer names: High, Standard and Baseline Accuracy.</p>
+  <p>Watch. [drag sauce to ~35 g] Push the sauce up and the bowl leaves the B band. [click ‘Recipe spec’] Back to the recipe and it sits dead centre.</p>
+  <p>Now the rule that matters. When we sample many servings, it’s the <i>worst</i> one that sets the candidate grade, not the average. That’s deliberately conservative.</p>
+  <p>Two honest caveats: these bands are proposed design targets, not validated standards, and a grade describes the servings we sampled. It doesn’t promise every plate.”</p>
+  <p><i>Transition:</i> “Which raises the next question: how do you collect servings that count as fair evidence?”</p>
+  </aside>
+</section>
+<!-- =========================================================
+     7 · PROCESS MAP + EVIDENCE LAYERS
+========================================================= -->
+<section class="slide" data-title="Two processes must agree" data-t="50">
+  <div class="kicker">How the evidence is built · process mapping</div>
+  <h1 class="h1" style="font-size:72px">Every menu number comes from <em>two processes</em> that must agree.</h1>
+  <div class="row" style="gap:50px;align-items:flex-start;flex:1">
+    <svg class="pm" viewBox="0 0 1000 690" width="1000" height="690" aria-label="Process map">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5f727d"/></marker>
+        <marker id="art" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#14E0C4"/></marker>
+      </defs>
+      <!-- top -->
+      <g>
+        <rect x="260" y="0" width="480" height="76" rx="16" fill="#1b252c" stroke="#33424D" stroke-width="2"/>
+        <text x="500" y="47" text-anchor="middle" font-size="26" font-weight="700" fill="#F2F6F7">Recipes &amp; ingredient specs</text>
+      </g>
+      <!-- left track -->
+      <g class="f fade" data-f="1">
+        <path d="M380,76 L380,104 L240,104 L240,140" fill="none" stroke="#5f727d" stroke-width="3" marker-end="url(#ar)"/>
+        <text x="40" y="128" font-size="17" font-weight="700" fill="#14E0C4" letter-spacing="3" font-family="monospace">CALORIE INFORMATION</text>
+        <rect x="40" y="146" width="400" height="98" rx="16" fill="#0f2a27" stroke="#14E0C4" stroke-width="2"/>
+        <text x="240" y="188" text-anchor="middle" font-size="26" font-weight="700" fill="#F2F6F7">Calorie calculation</text>
+        <text x="240" y="221" text-anchor="middle" font-size="19" fill="#A9B6BD">energy values · yields · standard portions</text>
+        <path d="M240,244 L240,292" stroke="#5f727d" stroke-width="3" marker-end="url(#ar)"/>
+        <rect x="40" y="296" width="400" height="80" rx="16" fill="#0f2a27" stroke="#14E0C4" stroke-width="2"/>
+        <text x="240" y="346" text-anchor="middle" font-size="26" font-weight="700" fill="#F2F6F7">Menu value: 600 kcal</text>
+      </g>
+      <!-- right track -->
+      <g class="f fade" data-f="2">
+        <path d="M620,76 L620,104 L760,104 L760,140" fill="none" stroke="#5f727d" stroke-width="3" marker-end="url(#ar)"/>
+        <text x="960" y="128" text-anchor="end" font-size="17" font-weight="700" fill="#FFB224" letter-spacing="3" font-family="monospace">MEAL PREPARATION</text>
+        <rect x="560" y="146" width="400" height="98" rx="16" fill="#2a2210" stroke="#FFB224" stroke-width="2"/>
+        <text x="760" y="188" text-anchor="middle" font-size="26" font-weight="700" fill="#F2F6F7">Kitchen preparation</text>
+        <text x="760" y="221" text-anchor="middle" font-size="19" fill="#A9B6BD">real ingredients · cooking · yield</text>
+        <path d="M760,244 L760,292" stroke="#5f727d" stroke-width="3" marker-end="url(#ar)"/>
+        <rect x="560" y="296" width="400" height="80" rx="16" fill="#2a2210" stroke="#FFB224" stroke-width="2"/>
+        <text x="760" y="346" text-anchor="middle" font-size="26" font-weight="700" fill="#F2F6F7">Portioning &amp; assembly</text>
+        <path d="M760,376 L760,424" stroke="#5f727d" stroke-width="3" marker-end="url(#ar)"/>
+        <rect x="560" y="428" width="400" height="80" rx="16" fill="#2a2210" stroke="#FFB224" stroke-width="2"/>
+        <text x="760" y="478" text-anchor="middle" font-size="26" font-weight="700" fill="#F2F6F7">Served meal</text>
+      </g>
+      <!-- divergence pins -->
+      <g class="f fade" data-f="3">
+        <g><circle cx="440" cy="146" r="15" fill="#FF6B5B"/><text x="440" y="153" text-anchor="middle" font-size="19" font-weight="800" fill="#111">!</text></g>
+        <text x="40" y="410" font-size="21" fill="#FF8a7d" font-weight="600"><tspan x="40">① raw-rice energy value used</tspan><tspan x="40" dy="27">with cooked-rice weight</tspan></text>
+        <g><circle cx="440" cy="296" r="15" fill="#FF6B5B"/><text x="440" y="303" text-anchor="middle" font-size="19" font-weight="800" fill="#111">!</text></g>
+        <text x="40" y="482" font-size="21" fill="#FF8a7d" font-weight="600"><tspan x="40">② menu not updated after</tspan><tspan x="40" dy="27">a recipe or supplier change</tspan></text>
+        <g><circle cx="560" cy="296" r="15" fill="#FF6B5B"/><text x="560" y="303" text-anchor="middle" font-size="19" font-weight="800" fill="#111">!</text></g>
+        <g><circle cx="560" cy="146" r="15" fill="#FF6B5B"/><text x="560" y="153" text-anchor="middle" font-size="19" font-weight="800" fill="#111">!</text></g>
+        <text x="40" y="554" font-size="21" fill="#FF8a7d" font-weight="600"><tspan x="40">③ yield, oil or sauce not counted</tspan><tspan x="40" dy="27">④ portions drift from the spec</tspan></text>
+      </g>
+      <!-- verification -->
+      <g class="f fade" data-f="4">
+        <path d="M440,336 L500,336 L500,598" fill="none" stroke="#14E0C4" stroke-width="3" marker-end="url(#art)" stroke-dasharray="0"/>
+        <path d="M760,508 L760,560 L540,560 L540,598" fill="none" stroke="#14E0C4" stroke-width="3" marker-end="url(#art)"/>
+        <rect x="330" y="602" width="440" height="84" rx="18" fill="#14E0C4"/>
+        <text x="550" y="638" text-anchor="middle" font-size="26" font-weight="800" fill="#06201c">CalorieTrust: do they agree?</text>
+        <text x="550" y="668" text-anchor="middle" font-size="19" font-weight="600" fill="#0a3a33">calculation review + serving evidence</text>
+      </g>
+    </svg>
+    <div class="grow f" data-f="5">
+      <div style="font-size:30px;font-weight:800;letter-spacing:-.01em;margin:6px 0 6px">So we check both, in three layers:</div>
+      <div class="layer"><div class="k">1</div><div><h4>Every item’s calculation</h4><p>Whole-menu review of recipes, energy values, preparation states and versions.</p></div></div>
+      <div class="layer"><div class="k">2</div><div><h4>Representative servings</h4><p>Sampled across items, process families and <b>normal · busy · closing</b> periods.</p></div></div>
+      <div class="layer"><div class="k">3</div><div><h4>Repeated monitoring</h4><p>High-selling or high-risk items, weighed in small groups over time.</p></div></div>
+      <p class="body" style="font-size:22px;margin:16px 0 0">Meals come from ordinary production. Nothing is cooked for the assessor.</p>
+    </div>
+  </div>
+  <aside class="notes">
+  <p><b>[5:55 → 6:45]</b> · 50s</p>
+  <p>Build the map one click at a time.</p>
+  <p>“To collect fair evidence, we start with a process map, because every menu number is the output of two processes that have to agree.</p>
+  <p>[click] On the left is information: recipes and energy values turn into the menu number. [click] On the right is preparation: the real kitchen, cooking, portioning, the served meal.</p>
+  <p>[click] The map shows exactly where the two can drift apart. Using a raw-rice energy value with a cooked-rice weight is a <i>calculation</i> error. Inconsistent rice scoops are <i>serving variation</i>. Those are different problems with different fixes, and the map keeps them separate.</p>
+  <p>[click] CalorieTrust sits where the two tracks meet. [click] So we collect evidence in three layers: a review of every covered item’s calculation; representative servings across items and across normal, busy and closing periods; and repeated monitoring of the riskiest items. Meals come from ordinary production.”</p>
+  <p><i>Transition:</i> “Here’s what that evidence looks like on a demonstration menu.”</p>
+  </aside>
+</section>
+<!-- =========================================================
+     8 · BY PERIOD
+========================================================= -->
+<section class="slide" data-title="Same kitchen, three restaurants" data-t="35">
+  <div class="kicker">What sampling reveals <span class="tag" style="margin-left:18px;vertical-align:middle">Illustrative figures · constructed demo data</span></div>
+  <h1 class="h1">Same kitchen. Same recipes.<br><span class="am">Three different restaurants.</span></h1>
+  <div class="row" style="gap:26px;margin-top:4px">
+    <div class="period f" data-f="1"><h3>Normal service</h3><div class="pct teal">100%</div><div class="sub">within ±5% · 40 / 40 servings</div><div class="waf" id="wN" style="grid-template-columns:repeat(10,30px)"></div><div class="mx">largest discrepancy <b>4.0%</b> · mean <b>+0.50%</b></div></div>
+    <div class="period f" data-f="2"><h3>Busy period</h3><div class="pct amber">87.5%</div><div class="sub">within ±5% · 35 / 40 servings</div><div class="waf" id="wB" style="grid-template-columns:repeat(10,30px)"></div><div class="mx">largest discrepancy <b>7.0%</b> · mean <b>+2.75%</b></div></div>
+    <div class="period f" data-f="3"><h3>Closing period</h3><div class="pct coral">60%</div><div class="sub">within ±5% · 24 / 40 servings</div><div class="waf" id="wC" style="grid-template-columns:repeat(10,30px)"></div><div class="mx">largest discrepancy <b>11.8%</b> · mean <b>+5.45%</b></div></div>
+  </div>
+  <div class="src" style="margin-top:20px;font-size:18px">Illustrative figures, not measurements. We found no published study comparing restaurant calorie accuracy across busy and closing periods. Related: lab-tested US restaurant foods varied widely item to item (Urban et al., JAMA 2011).</div>
+  <div class="foot" style="justify-content:space-between">
+    <div class="legend"><span><i></i>within ±5%</span><span><i class="b"></i>±5–10%</span><span><i class="c"></i>±10–15%</span><span class="src" style="margin-left:8px">4 items × 10 servings per period = 120 servings</span></div>
+    <div class="f" data-f="4" style="font-size:28px;font-weight:700">An 11 a.m. visit would miss the <span class="coral">worst results.</span></div>
+  </div>
+  <aside class="notes">
+  <p><b>[6:45 → 7:20]</b> · 35s</p>
+  <p>Say “constructed” clearly.</p>
+  <p>“These are illustrative figures. We looked for published studies that compare accuracy across busy and closing periods and didn’t find one, so we built a constructed demonstration dataset to show what the method would reveal. It covers four menu items with 30 servings each, ten from each operating period. Same menu, same recipes throughout.</p>
+  <p>[click] In normal service, every single serving lands within 5 percent. [click] At busy times it’s 35 of 40. [click] At closing it drops to 24 of 40, just 60 percent, and five servings are beyond 10 percent.</p>
+  <p>[click] So if you assessed at eleven in the morning, you’d certify a restaurant that doesn’t exist at ten at night.”</p>
+  <p><i>Transition:</i> “And which items are driving it?”</p>
+  </aside>
+</section>
+<!-- =========================================================
+     9 · BY ITEM — AVERAGE vs WORST
+========================================================= -->
+<section class="slide" data-title="Average says A, worst says C" data-t="35">
+  <div class="kicker">Why the worst case rules <span class="tag" style="margin-left:18px;vertical-align:middle">Constructed demo data</span></div>
+  <h1 class="h1">The average says <em>A.</em> The worst serving says <span class="coral">C.</span></h1>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:20px">
+    <div class="item"><h4>Chicken wrap</h4><div class="waf" id="i1" style="grid-template-columns:repeat(10,26px)"></div><div class="w">30/30 within ±5% · max 4.5%</div></div>
+    <div class="item"><h4>Pasta meal</h4><div class="waf" id="i2" style="grid-template-columns:repeat(10,26px)"></div><div class="w">29/30 within ±5% · max 5.5%</div></div>
+    <div class="item"><h4>Chicken bowl</h4><div class="waf" id="i3" style="grid-template-columns:repeat(10,26px)"></div><div class="w">25/30 within ±5% · max 6.5%</div></div>
+    <div class="item hot"><h4 class="coral">Chicken salad</h4><div class="waf" id="i4" style="grid-template-columns:repeat(10,26px)"></div><div class="w">15/30 within ±5% · max <b class="coral">11.8%</b></div></div>
+  </div>
+  <div class="vs f" data-f="1" style="margin-top:30px">
+    <div class="l"><div class="lab">Menu-wide average discrepancy</div><div class="v teal">+2.9%</div><div class="s">Looks like a comfortable A. It hides the salad.</div></div>
+    <div class="r"><div class="lab">Largest single serving</div><div class="v coral">11.8%</div><div class="s">Above 10%, within 15% → <b>candidate grade C</b></div></div>
+  </div>
+  <div class="foot" style="justify-content:space-between">
+    <div class="legend"><span><i></i>within ±5%</span><span><i class="b"></i>±5–10%</span><span><i class="c"></i>±10–15%</span></div>
+    <div class="f" data-f="2" style="font-size:27px;font-weight:700">This shows <span class="teal">how far</span> off. Not <span class="amber">when</span> the kitchen changed, or why.</div>
+  </div>
+  <aside class="notes">
+  <p><b>[7:20 → 7:55]</b> · 35s</p>
+  
+  <p>“Now split it by item. The wrap is perfect. The pasta has one serving just over 5 percent. The bowl is mostly fine. And the chicken salad has only half its servings within 5 percent, with its worst serving 11.8 percent over.</p>
+  <p>[click] Here’s the headline. Average across the whole menu and the discrepancy is plus 2.9 percent, which looks like a comfortable A. But the worst single serving is 11.8 percent, so the candidate grade is C. Averages hide problems; the worst case doesn’t.</p>
+  <p>[click] But notice what this view can’t tell us. It shows <i>how far</i> off we are. It doesn’t show <i>when</i> the kitchen changed, or <i>why</i>.”</p>
+  <p><i>Transition:</i> “For ‘when’, we need a different tool.”</p>
+  </aside>
+</section>
+<!-- =========================================================
+     10 · CONTROL CHARTS
+========================================================= -->
+<section class="slide" data-title="When did the kitchen change?" data-t="65" id="s-cc">
+  <div class="kicker">Control charts · chicken-bowl sauce, 5 servings per subgroup <span class="tag" style="margin-left:14px;vertical-align:middle">Illustrative series · constructed</span></div>
+  <h1 class="h1" style="font-size:74px;margin-bottom:18px">Two charts: <em>when</em> it changed, and <span class="am">how.</span></h1>
+  <div class="ccwrap">
+    <svg class="cc" id="cc" viewBox="0 0 1180 700" width="1180" height="700" data-show="3" data-focus="3" aria-label="Mean and range control charts"></svg>
+    <div>
+      <div class="segbtn" id="ccBtns">
+        <button class="btn" data-ph="0">Baseline</button>
+        <button class="btn" data-ph="1">Normal</button>
+        <button class="btn" data-ph="2">Busy</button>
+        <button class="btn" data-ph="3">Closing</button>
+        <button class="btn" data-ph="all">All</button>
+      </div>
+      <div class="callout" id="ccCall"></div>
+    </div>
+  </div>
+  <aside class="notes">
+  <p><b>[7:55 → 9:00]</b> · 65s</p>
+  <p>Four clicks: baseline, normal, busy, closing. The buttons on the right let you jump during Q&amp;A.</p>
+  <p>“For ‘when’, we use mean and range control charts, X-bar and R. We weigh the bowl’s sauce in groups of five servings prepared close together.</p>
+  <p>[baseline] First, twenty-five baseline subgroups set the limits. Average 20 grams, average range 1 gram. That gives a mean chart band of 19.4 to 20.6 grams, and a range-chart ceiling of 2.1 grams.</p>
+  <p>[click: normal] In normal service, both charts stay inside the limits. The process is stable and on target.</p>
+  <p>[click: busy] At busy times the mean chart jumps: in this series every subgroup sits above the upper limit, around 22 grams. But the range chart stays calm. That’s a consistent over-pour, not chaos.</p>
+  <p>[click: closing] At closing the mean reaches about 24 grams, and now the range chart breaks too, with three of five subgroups above its limit. The portions are bigger <i>and</i> less consistent.</p>
+  <p>So the tolerance bands told us how far off we were. The charts tell us when the process changed and what kind of change it was. This series is illustrative, rebuilt to match the statistics in our report.”</p>
+  <p><i>Transition:</i> “Does any of that tell us <i>why</i>?”</p>
+  </aside>
+</section>
+<!-- =========================================================
+     11 · CAUSE & EFFECT
+========================================================= -->
+<section class="slide" data-title="A signal is not a diagnosis" data-t="40">
+  <div class="kicker">Cause-and-effect analysis</div>
+  <h1 class="h1">A signal is <span class="am">not a diagnosis.</span></h1>
+  <div class="row" style="gap:46px;align-items:flex-start">
+    <svg class="fb" viewBox="0 0 1060 600" width="1060" height="600" aria-label="Cause and effect diagram">
+      <line x1="30" y1="300" x2="790" y2="300" stroke="#5f727d" stroke-width="4"/>
+      <rect x="800" y="236" width="250" height="128" rx="16" fill="#2a2210" stroke="#FFB224" stroke-width="2"/>
+      <text x="925" y="282" text-anchor="middle" font-size="23" font-weight="800" fill="#FFB224">Sauce above spec</text>
+      <text x="925" y="312" text-anchor="middle" font-size="20" fill="#F2F6F7">at busy &amp; closing</text>
+      <text x="925" y="340" text-anchor="middle" font-size="17" fill="#A9B6BD">(chicken bowl)</text>
+      <g id="bones"></g>
+    </svg>
+    <div class="grow">
+      <div style="font-size:28px;font-weight:800;margin-bottom:4px">Each suspect gets its own test</div>
+      <div class="check">
+        <div class="c f" data-f="1"><b>Dispenser output off spec?</b>Weigh individual pumps, repeatedly.</div>
+        <div class="c f" data-f="1"><b>Instructions applied unevenly?</b>Observe portioning at busy and closing.</div>
+        <div class="c f" data-f="1"><b>Sauce batch behaves differently?</b>Compare batches and dispenser performance.</div>
+        <div class="c f" data-f="1"><b>Weighing error?</b>Scale checks, tare checks, record review.</div>
+      </div>
+      <div class="impact f" data-f="2">
+        <div class="v">−16.4 kcal</div>
+        <p>per bowl if closing sauce returns from <b>24.1 g</b> to the 20 g spec: <b>2.73%</b> of the 600 kcal label, from one verified fix. The salad gets its own investigation.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+  <p><b>[9:00 → 9:40]</b> · 40s</p>
+  
+  <p>“No, it doesn’t. A control-chart signal is not a diagnosis. So we use cause-and-effect analysis to lay out every suspect across six categories: equipment, methods, ingredients, people, measurement and operating conditions.</p>
+  <p>[click] Then each suspect gets its own test. Weigh individual dispenser pumps. Watch portioning at closing. Compare sauce batches. Check the scales. If the dispenser is consistent but the servings still vary, it’s method. If the dispenser itself varies, it’s equipment or the sauce. We fix the cause we’ve verified, not the one that sounds plausible.</p>
+  <p>[click] Here’s why it matters commercially. Bring closing-time sauce back from 24.1 grams to 20 and the bowl drops 16.4 calories, almost 3 percent of its label, from one fix. The salad gets its own investigation; the sauce story doesn’t automatically transfer.”</p>
+  <p><i>Transition:</i> “So where does all this leave the grade?”</p>
+  </aside>
+</section>
+<!-- =========================================================
+     12 · VERDICT — GRADE EXPLORER + DMAIC
+========================================================= -->
+<section class="slide" data-title="Candidate grade ≠ certificate" data-t="45" id="s-ex">
+  <div class="kicker">The decision <span class="tag" style="margin-left:14px;vertical-align:middle">Grade explorer · illustrative path after improvement</span></div>
+  <h1 class="h1" style="font-size:68px">Numbers propose a grade. <em>Evidence</em> approves it.</h1>
+  <div class="ex">
+    <div>
+      <div class="src" style="margin-bottom:6px">largest discrepancy among sampled servings</div>
+      <div class="row" style="align-items:center;gap:26px">
+        <input type="range" id="exMax" min="0" max="20" step="0.1" value="11.8" aria-label="Largest discrepancy" style="flex:1">
+        <div class="mono" style="font-size:44px;font-weight:800;width:170px;text-align:right"><span id="exVal">11.8</span>%</div>
+      </div>
+      <div style="margin-top:20px;font-size:23px;color:var(--mute)">Before an independent reviewer can approve:</div>
+      <label class="chk"><input type="checkbox" class="exC"> Recipe &amp; calculation records complete</label>
+      <label class="chk"><input type="checkbox" class="exC"> Sampling coverage adequate</label>
+      <label class="chk"><input type="checkbox" class="exC"> Material findings resolved <span class="src" style="margin-left:8px">(sauce signals, salad)</span></label>
+      <div class="btnrow"><button class="btn" id="exPlay">▶ Replay</button><button class="btn" id="exReset">Reset to demo case</button></div>
+    </div>
+    <div class="exseal" id="exRes"><div class="cg" id="exCg">Candidate grade</div><div id="exSeal"></div><div class="st" id="exS"></div></div>
+  </div>
+  <div class="dmaic f" data-f="1" style="margin-top:30px">
+    <div class="dm"><div class="L">D</div><div class="N">Define</div><p>Scope: items, branch, periods, criteria</p></div>
+    <div class="dm"><div class="L">M</div><div class="N">Measure</div><p>Calculations + 120 servings + 200 sauce weights</p></div>
+    <div class="dm"><div class="L">A</div><div class="N">Analyze</div><p>Bands, control charts, cause-and-effect</p></div>
+    <div class="dm"><div class="L">I</div><div class="N">Improve</div><p>Fix the verified cause, then re-measure</p></div>
+    <div class="dm"><div class="L">C</div><div class="N">Control</div><p>Monitoring and change control <span class="amber">→ next</span></p></div>
+  </div>
+  <aside class="notes">
+  <p><b>[9:40 → 10:25]</b> · 45s</p>
+  <p>Animation runs on entry: the slider glides from 11.8% down to the A band, then the three conditions tick one by one. “Replay” and “Reset to demo case” are on the left.</p>
+  <p>“Our demo menu’s worst serving was 11.8 percent, so the numbers proposed a C, and the decision was ‘further evidence required’. Now watch what earning a better grade looks like. [slider moves] The restaurant fixes the verified causes, like the closing-time sauce, and we re-measure. The worst serving drops into the 5-percent band, so the candidate becomes A.</p>
+  <p>But a candidate still isn’t a certificate. [boxes tick] Records complete. Sampling coverage adequate. Material findings resolved. Only when all three hold can an independent reviewer approve the A.</p>
+  <p>[click] And that’s DMAIC, applied to a calorie number: Define, Measure, Analyze, Improve, Control. The last letter, Control, is where most certificates quietly fail.”</p>
+  <p><i>Transition:</i> “So how does the seal stay true after the assessor leaves?”</p>
+  </aside>
+</section>
+<!-- =========================================================
+     13 · LIFECYCLE
+========================================================= -->
+<section class="slide" data-title="A seal that expires on purpose" data-t="40" id="s-lc">
+  <div class="kicker">Staying current · certificate lifecycle</div>
+  <h1 class="h1" style="font-size:74px">A seal that <em>expires on purpose.</em></h1>
+  <div class="lc">
+    <div class="lcsteps" id="lcSteps"></div>
+    <div class="lcbody">
+      <div class="lcd" id="lcD"></div>
+      <div class="reg" id="lcReg"></div>
+    </div>
+  </div>
+  <div class="lcnav"><button class="btn" id="lcPrev">← Step</button><button class="btn" id="lcNext">Step →</button></div>
+  <aside class="notes">
+  <p><b>[10:25 → 11:05]</b> · 40s</p>
+  <p>Click through the steps (→ inside the stepper, or click the circles). Slow down on step 5.</p>
+  <p>“By expiring on purpose. Step one, assess. Two, an independent decision. Three, the seal goes up with a QR code linked to a public register that shows its live status. Four, a proposed twelve months of monitoring.</p>
+  <p>Five is the important one. Any change, whether a new recipe, a new supplier, a new dispenser or a substantiated complaint, triggers a review sized to the change. A minor change is a document check. A material change needs new evidence.</p>
+  <p>Six: renewal requires fresh measurements, because passing last year isn’t evidence for this year. Seals can be suspended or withdrawn, and appeals go to someone who wasn’t involved in the decision.</p>
+  <p>Look at the register card: the customer scanning the QR sees today’s status, not last year’s.”</p>
+  <p><i>Transition:</i> “So who pays for all of this?”</p>
+  </aside>
+</section>
+<!-- =========================================================
+     14 · BUSINESS
+========================================================= -->
+<section class="slide" data-title="How CalorieTrust earns" data-t="35">
+  <div class="kicker">The business</div>
+  <h1 class="h1" style="font-size:80px">How <em>CalorieTrust</em> earns.</h1>
+  <div class="biz">
+    <div class="card f" data-f="1">
+      <h3>Who benefits</h3>
+      <div class="rv"><span class="i">◎</span><div><b>Consumers</b>A calorie number they can check: grade, scope and status in the public register.</div></div>
+      <div class="rv"><span class="i">◎</span><div><b>Restaurants</b>Independent proof for their numbers, plus a diagnosis of calculation errors and portion drift.</div></div>
+      <div class="rv"><span class="i">◎</span><div><b>Kitchens</b>Clear specs and monitoring that keep portions on target.</div></div>
+    </div>
+    <div class="card f" data-f="1">
+      <h3>Who pays</h3>
+      <div class="rv"><span class="i">◎</span><div><b>The restaurant</b>Fees reflect the work: menu complexity, branches, measurement effort, lab support, review.</div></div>
+      <div class="rv"><span class="i">◎</span><div><b>Not the consumer</b>Checking the register is free.</div></div>
+    </div>
+    <div class="card f" data-f="2">
+      <h3>How it earns: four sources</h3>
+      <div class="rv"><span class="i">1</span><div><b>Initial assessment</b>One-time fee for the agreed scope</div></div>
+      <div class="rv"><span class="i">2</span><div><b>Annual renewal &amp; maintenance</b>Scheduled checks, register upkeep, renewal</div></div>
+      <div class="rv"><span class="i">3</span><div><b>Scope extension</b>New branches, items or processes</div></div>
+      <div class="rv"><span class="i">4</span><div><b>Exceptional reassessment</b>After a material change, quoted up front</div></div>
+    </div>
+  </div>
+  <div class="row f" data-f="3" style="gap:28px;align-items:center;margin-top:4px">
+    <div class="path">
+      <span class="p now">Health-focused &amp; meal-prep · KSA</span><span class="ar">→</span><span class="p">Cafés</span><span class="ar">→</span><span class="p">Fast food</span><span class="ar">→</span><span class="p">Chains</span>
+    </div>
+    <div class="indep grow" style="margin-top:26px"><span class="teal" style="font-size:30px">↗</span> Starting with a small, focused scope, then growing into a wider range of restaurants.</div>
+  </div>
+  <aside class="notes">
+  <p><b>[11:05 → 11:40]</b> · 35s</p>
+  <p>No prices or forecasts; these are revenue sources only.</p>
+  <p>“How does CalorieTrust earn? The restaurant pays, for the assessment, never for the grade.</p>
+  <p>[click] Consumers get a number they can check. Restaurants get independent proof for their numbers, plus a diagnosis: where the calculation is wrong and where portions drift. Portion drift touches ingredient use too, although we haven’t quantified that.</p>
+  <p>[click] Revenue comes from four sources: the initial assessment; annual renewal and maintenance; scope extensions when a restaurant adds branches or items; and exceptional reassessment after a material change, quoted up front.</p>
+  <p>[click] We start with health-focused and meal-prep businesses, then move into cafés, fast food and chains. We start small and focused, and grow into a wider range of restaurants. And independence is built in: fees never depend on the grade.”</p>
+  <p><i>Transition:</i> “So what haven’t we proven yet?”</p>
+  </aside>
+</section>
+<!-- =========================================================
+     15 · VALIDATE NEXT
+========================================================= -->
+<section class="slide" data-title="What’s next, and major challenges" data-t="35">
+  <div class="kicker">Roadmap · open questions</div>
+  <h1 class="h1" style="font-size:80px">What’s next, and the <span class="am">major challenges.</span></h1>
+  <div class="vgrid">
+    <div class="vq f" data-f="1"><div class="q">Real kitchens</div><h4>Does the method work in live service?</h4><p>Replace constructed servings with measured ones.</p></div>
+    <div class="vq f" data-f="1"><div class="q">Measurement</div><h4>Is ±5% measurable?</h4><p>Energy-data, yield and oil uncertainty may exceed the A band.</p></div>
+    <div class="vq f" data-f="1"><div class="q">Sampling</div><h4>How many servings support a menu-wide grade?</h4><p>Plan size, spread, and independence of adjacent servings.</p></div>
+    <div class="vq f" data-f="2"><div class="q">Demand</div><h4>Will restaurants pay?</h4><p>Willingness to pay is untested. Test it with restaurant owners.</p></div>
+    <div class="vq f" data-f="2"><div class="q">Consumers</div><h4>Is the seal understood, and never read as “healthy”?</h4><p>Test comprehension of grades and names.</p></div>
+    <div class="vq f" data-f="2"><div class="q">Pathway</div><h4>Authorities &amp; accreditation</h4><p>Clarify the final SFDA.FD 2604 tolerance and any recognition route.</p></div>
+  </div>
+  <div class="milestone f" data-f="3"><div class="k">Next milestone</div><div class="t">A first validation study in a real kitchen: measured servings in place of constructed data.</div></div>
+  <aside class="notes">
+  <p><b>[11:40 → 12:15]</b> · 35s</p>
+  <p>Say this plainly. It builds credibility.</p>
+  <p>“What’s next, and what’s hard? Everything you’ve seen ran on constructed data, so the challenges are specific.</p>
+  <p>[click] Does the method work in live service? Can we actually measure to plus or minus 5 percent, given the uncertainty in energy data and cooking yields? How many servings does a menu-wide grade really need?</p>
+  <p>[click] On the business side: will restaurants pay? Do consumers understand the seal, and will they never read it as ‘healthy’? And what’s the right route with authorities and accreditation bodies?</p>
+  <p>[click] So our next milestone is a first validation study in a real kitchen, putting measured servings in place of constructed data.”</p>
+  </aside>
+</section>
+<!-- =========================================================
+     16 · CLOSE
+========================================================= -->
+<section class="slide close" data-title="Trust the number. Enjoy the meal." data-t="15" data-chrome="off">
+  <div class="row" style="align-items:center;gap:90px;width:100%">
+    <div class="grow">
+      <p class="mega" style="font-size:132px">Trust the <em>number.</em><br>Enjoy the <span class="am">meal.</span></p>
+      <div class="wm" style="margin-top:56px;font-size:40px" id="wmClose"></div>
+      <div class="src" style="margin-top:22px;font-size:20px">Next: first real-kitchen validation study · Questions welcome</div>
+    </div>
+    <div id="seal16"></div>
+  </div>
+  <aside class="notes">
+  <p><b>[12:15 → 12:30]</b> · 15s</p>
+  <p>“Our customer counted every calorie. With CalorieTrust, they can do something simpler: trust the number, and enjoy the meal. Thank you. I’m happy to take questions.”</p>
+  <p><i>Q&amp;A:</i> press <b>O</b> for the overview grid, or <b>A</b> to jump to the appendix (judge questions, formulas, sources).</p>
+  </aside>
+</section>
+<!-- =========================================================
+     APPENDIX
+========================================================= -->
+<section class="slide appx" data-appendix="1" data-title="Appendix" style="justify-content:center">
+  <div class="kicker">Appendix · outside the main talk</div>
+  <p class="mega" style="font-size:110px">Backup &amp; <span class="teal">Q&amp;A</span></p>
+  <div class="ap" style="margin-top:40px;font-size:28px;line-height:1.7">
+    A1 Method &amp; formulas · A2 Worked numbers · A3 Demo dataset tables<br>
+    A4 Assumptions &amp; limitations · A5–A6 Judge questions · A7 Weight math<br>A8a Saudi rules: three questions · A8 Found / not found · A9–A11 Sources
+  </div>
+  <aside class="notes"><p>Appendix divider. Use the overview grid (O) to jump to a specific backup slide.</p></aside>
+</section>
+<section class="slide appx" data-appendix="1" data-title="A1 Method & formulas">
+  <div class="kicker">A1 · Method &amp; formulas</div>
+  <h1 class="h1">How each number is computed</h1>
+  <div class="row" style="gap:44px">
+    <div class="grow">
+      <div class="ap"><b>Estimated serving energy</b></div>
+      <div class="eq">Ê<sub>s</sub> = Σ<sub>i</sub> m<sub>si</sub> · e<sub>i</sub><small>m = component mass (g), e = reference energy density in served state (kcal/g)</small></div>
+      <div class="ap"><b>Signed and absolute discrepancy</b></div>
+      <div class="eq">D<sub>s</sub> = (Ê<sub>s</sub> − E<sub>d</sub>) / E<sub>d</sub> × 100<br>A<sub>s</sub> = |Ê<sub>s</sub> − E<sub>d</sub>| / E<sub>d</sub> × 100<small>E<sub>d</sub> = declared energy. Signed shows bias; absolute stops ± from cancelling.</small></div>
+      <div class="ap"><b>Grade rule</b></div>
+      <div class="eq">M = max(A<sub>1</sub>, …, A<sub>n</sub>) → highest grade whose band contains M<small>A ±5% · B ±10% · C ±15% (proposed). M &gt; 15% → no grade. Candidate only; needs records, coverage and resolved findings.</small></div>
+    </div>
+    <div class="grow">
+      <div class="ap"><b>Mean (X̄) and range (R) control charts</b>, subgroup size n</div>
+      <div class="eq">x̄<sub>j</sub> = Σ x<sub>jk</sub> / n &nbsp;&nbsp; R<sub>j</sub> = max − min<br>X̿ = Σ x̄<sub>j</sub> / k &nbsp;&nbsp; R̄ = Σ R<sub>j</sub> / k</div>
+      <div class="eq">X̄ chart: X̿ ± A<sub>2</sub>R̄ &nbsp;&nbsp; R chart: D<sub>3</sub>R̄ … D<sub>4</sub>R̄<small>n = 5: A<sub>2</sub> = 0.577, D<sub>3</sub> = 0, D<sub>4</sub> = 2.115 (NIST)</small></div>
+      <div class="ap" style="margin-top:6px">Baseline: k = 25 subgroups, X̿ = 20.00 g, R̄ = 1.000 g<br>
+      X̄ limits: 20.000 ± 0.577 × 1.000 = <b>19.423 / 20.000 / 20.577 g</b><br>
+      R limits: 0 × 1.000 = <b>0</b>; 2.115 × 1.000 = <b>2.115 g</b><br>
+      Limits stay fixed for later subgroups; they’re not widened to fit unusual results.</div>
+      <div class="ap" style="margin-top:14px"><b>Why both tools:</b> bands measure accuracy against the label; charts measure stability over time. A stable process can still be off-label.</div>
+    </div>
+  </div>
+  <aside class="notes"><p>Backup for “show me the math”. Sources: report Eq. 1–8; NIST e-Handbook for constants.</p></aside>
+</section>
+<section class="slide appx" data-appendix="1" data-title="A2 Worked numbers">
+  <div class="kicker">A2 · Worked numbers (illustrative)</div>
+  <h1 class="h1">Chicken bowl and sauce correction</h1>
+  <div class="row" style="gap:50px">
+    <div class="grow">
+      <table class="t2">
+        <thead><tr><th>Component</th><th>e kcal/g</th><th>Std g</th><th>Std kcal</th><th>Serving g</th><th>Serving kcal</th><th>Δ kcal</th></tr></thead>
+        <tbody>
+          <tr><td>Cooked rice</td><td>1.30</td><td>200</td><td>260.00</td><td>205</td><td>266.50</td><td>+6.50</td></tr>
+          <tr><td>Cooked chicken</td><td>1.65</td><td>140</td><td>231.00</td><td>145</td><td>239.25</td><td>+8.25</td></tr>
+          <tr><td>Sauce</td><td>4.00</td><td>20</td><td>80.00</td><td>25</td><td>100.00</td><td>+20.00</td></tr>
+          <tr><td>Vegetables</td><td>0.29</td><td>100</td><td>29.00</td><td>100</td><td>29.00</td><td>0.00</td></tr>
+          <tr class="tot"><td>Total</td><td></td><td>460</td><td>600.00</td><td>475</td><td>634.75</td><td>+34.75</td></tr>
+        </tbody>
+      </table>
+      <div class="ap" style="margin-top:18px">Discrepancy: 34.75 / 600 × 100 = <b>+5.79%</b> → outside ±5%, inside ±10% and ±15%.<br>Sauce share of the difference: 20.00 / 34.75 = <b>57.6%</b>.</div>
+    </div>
+    <div style="width:640px">
+      <div class="card">
+        <h3>Closing-period sauce</h3>
+        <div class="eq" style="font-size:24px">ΔE = (24.10 − 20.00) g × 4.00 kcal/g = 16.40 kcal<br>16.40 / 600 × 100 = 2.73%</div>
+        <p>Assumes other components unchanged. <b class="amber">Correction:</b> the report prints “(24 − 20) × 4 = 16.40”; the result is only correct with 24.10 g.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes"><p>The worked meal is separate from the 120-serving dataset (its max for the bowl is 6.5%).</p></aside>
+</section>
+<section class="slide appx" data-appendix="1" data-title="A3 Demo dataset tables">
+  <div class="kicker">A3 · Constructed demonstration dataset</div>
+  <h1 class="h1">120 servings: by item and by period</h1>
+  <div class="row" style="gap:44px">
+    <div class="grow">
+      <table class="t2">
+        <thead><tr><th>Item</th><th>Declared</th><th>n</th><th>Mean signed</th><th>Max abs</th><th>≤5%</th><th>≤10%</th><th>≤15%</th></tr></thead>
+        <tbody>
+          <tr><td>Chicken bowl</td><td>600</td><td>30</td><td>+3.00%</td><td>6.50%</td><td>25</td><td>30</td><td>30</td></tr>
+          <tr><td>Chicken salad</td><td>450</td><td>30</td><td>+5.60%</td><td>11.80%</td><td>15</td><td>25</td><td>30</td></tr>
+          <tr><td>Chicken wrap</td><td>500</td><td>30</td><td>+1.00%</td><td>4.50%</td><td>30</td><td>30</td><td>30</td></tr>
+          <tr><td>Pasta meal</td><td>700</td><td>30</td><td>+2.00%</td><td>5.50%</td><td>29</td><td>30</td><td>30</td></tr>
+          <tr class="tot"><td>Covered menu</td><td>—</td><td>120</td><td>+2.90%</td><td>11.80%</td><td>99</td><td>115</td><td>120</td></tr>
+        </tbody>
+      </table>
+      <div class="ap" style="margin-top:14px">99/120 = 82.5% · 115/120 = 95.8% · 120/120 = 100%</div>
+    </div>
+    <div class="grow">
+      <table class="t2">
+        <thead><tr><th>Period</th><th>n</th><th>Mean signed</th><th>Max abs</th><th>≤5%</th><th>≤10%</th><th>≤15%</th></tr></thead>
+        <tbody>
+          <tr><td>Normal</td><td>40</td><td>+0.50%</td><td>4.00%</td><td>40</td><td>40</td><td>40</td></tr>
+          <tr><td>Busy</td><td>40</td><td>+2.75%</td><td>7.00%</td><td>35</td><td>40</td><td>40</td></tr>
+          <tr><td>Closing</td><td>40</td><td>+5.45%</td><td>11.80%</td><td>24</td><td>35</td><td>40</td></tr>
+        </tbody>
+      </table>
+      <div class="ap" style="margin-top:14px">Cross-check: period totals match item totals (99 / 115 / 120); the mean of the period means is +2.90%.<br>Equal allocation (10 per period per item) compares conditions; it’s <b>not</b> sales-weighted.<br>Sauce monitoring is separate: 40 subgroups × 5 = 200 weights.</div>
+    </div>
+  </div>
+  <div class="foot"><span class="tag">All values constructed: not a pilot, not a customer, not proof</span></div>
+  <aside class="notes"><p>Report Tables 8 and 10. All arithmetic re-checked.</p></aside>
+</section>
+<section class="slide appx" data-appendix="1" data-title="A4 Assumptions & limitations">
+  <div class="kicker">A4 · Assumptions &amp; limitations</div>
+  <h1 class="h1">What this deck does not show</h1>
+  <div class="row" style="gap:40px">
+    <div class="grow ap">
+      <p><b>Constructed data.</b> The 120-serving dataset and sauce series are scenarios, not restaurant measurements.</p>
+      <p><b>Control-chart series.</b> The report gives the statistics and a figure, not raw subgroup data. The plotted series was rebuilt to match: baseline mean 20.00 g, R̄ 1.000 g, closing mean 24.10 g, 3 closing ranges above 2.115 g. Busy-period values (~21.8 g) were read off the report figure.</p>
+      <p><b>Proposed bands.</b> ±5/10/15% are design targets, not validated or regulatory standards.</p>
+      <p><b>Energy densities</b> are assumed served-state values; real ones depend on ingredients, yield and oil retention.</p>
+    </div>
+    <div class="grow ap">
+      <p><b>Max rule</b> is sensitive to sample size; assessments are only comparable with comparable sampling plans.</p>
+      <p><b>Clustered samples</b> (adjacent servings) carry less independent evidence than their count suggests.</p>
+      <p><b>Observation effects:</b> staff may change behaviour while watched. Mitigation: normal production, agreed spot checks.</p>
+      <p><b>Scope:</b> a grade covers only the assessed items, configurations and branches, and excludes un-ruled customisation.</p>
+      <p><b>Not assessed:</b> healthfulness, food safety, energy absorbed by an individual.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>Use if asked “what are the limits of your analysis?”</p></aside>
+</section>
+<section class="slide appx" data-appendix="1" data-title="A5 Judge questions (1/2)">
+  <div class="kicker">A5 · Likely judge questions</div>
+  <h1 class="h1" style="font-size:60px">Short, honest answers (1/2)</h1>
+  <div class="qa2">
+    <div class="card"><h3>Why would restaurants pay?</h3><p>For businesses whose product <i>is</i> the calorie count, independent proof is a differentiator, and the assessment also diagnoses calculation errors and portion drift. <b>Willingness to pay is not yet validated</b>; it has to be tested with restaurant owners.</p></div>
+    <div class="card"><h3>How is this different from calorie-calculation software?</h3><p>Software produces the number from a recipe. It never sees the kitchen. CalorieTrust checks the calculation basis <i>and</i> whether real servings match it across operating periods, with an independent decision and ongoing monitoring.</p></div>
+    <div class="card"><h3>How can sampling support a menu-wide grade?</h3><p>Three layers: every item’s calculation reviewed, representative servings across items, process families and periods, and repeated monitoring of high-risk items. The worst serving sets the grade. It covers only the assessed scope and isn’t a guarantee. The required sample size is still to be validated.</p></div>
+  </div>
+  <aside class="notes"><p>Keep answers to ~20 seconds each.</p></aside>
+</section>
+<section class="slide appx" data-appendix="1" data-title="A6 Judge questions (2/2)">
+  <div class="kicker">A6 · Likely judge questions</div>
+  <h1 class="h1" style="font-size:60px">Short, honest answers (2/2)</h1>
+  <div class="qa2">
+    <div class="card"><h3>Is ±5% realistically measurable?</h3><p>Unproven. Weighing components is precise, but total uncertainty includes reference energy data, cooking yield and oil retention. If method uncertainty approaches 5%, Grade A can’t be supported: withhold that precision or strengthen the method (e.g. lab analysis).</p></div>
+    <div class="card"><h3>What stops a restaurant changing practices after certification?</h3><p>Twelve-month validity, monitoring, mandatory change notifications, triggered revalidation, complaint review, spot checks, suspension or withdrawal, and a public register showing live status. Observation effects remain a known risk.</p></div>
+    <div class="card"><h3>Does the seal mean the food is healthy?</h3><p>No. It communicates calorie accuracy only: how closely served meals match their declared calories. It is not a health rating, medical approval or government endorsement.</p></div>
+  </div>
+  <aside class="notes"><p>“What does Saudi regulation already verify?” → go to A8. If pressed: CalorieTrust would complement applicable requirements, not replace them, and the authority/accreditation route must be clarified before commercial launch.</p></aside>
+</section>
+<section class="slide appx" data-appendix="1" data-title="A7 Weight-math assumptions">
+  <div class="kicker">A7 · Weight-math assumptions (slide 5)</div>
+  <h1 class="h1" style="font-size:60px">How the what-if chain is computed</h1>
+  <div class="row" style="gap:44px">
+    <div class="grow">
+      <div class="eq">kcal/day = d% × 2,000 × s<br>kcal/month = kcal/day × 30<br>kg/month ≈ kcal/month ÷ 7,700<small>d = deviation of plate vs. logged number (+ = plate holds more); s = share of daily intake from restaurants (default 1.0, the worst-case upper bound)</small></div>
+      <table class="t2" style="margin-top:10px">
+        <thead><tr><th>d</th><th>s</th><th>kcal/day</th><th>kcal/month</th><th>kg/month</th></tr></thead>
+        <tbody>
+          <tr><td>±5%</td><td>100%</td><td>±100</td><td>±3,000</td><td>≈ ±0.39</td></tr>
+          <tr><td>±10%</td><td>100%</td><td>±200</td><td>±6,000</td><td>≈ ±0.78</td></tr>
+          <tr><td>±15%</td><td>100%</td><td>±300</td><td>±9,000</td><td>≈ ±1.17</td></tr>
+          <tr><td>±20%</td><td>100%</td><td>±400</td><td>±12,000</td><td>≈ ±1.56</td></tr>
+          <tr><td>±10%</td><td>70%</td><td>±140</td><td>±4,200</td><td>≈ ±0.55</td></tr>
+          <tr><td>±10%</td><td>35%</td><td>±70</td><td>±2,100</td><td>≈ ±0.27</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grow ap">
+      <p><b>2,000 kcal</b> is the adult average daily figure that SFDA’s menu regulation requires on menus (draft SFDA.FD 2604, item 17.4; cited as a violation when missing in SFDA’s 2019 inspections).</p>
+      <p><b>7,700 kcal per kg</b> is a widely used rule of thumb for body-fat energy. Real weight change is slower than this static rule predicts, because the body adapts. It also varies by person.</p>
+      <p>The chain is a <b>what-if</b>. It doesn’t estimate how far any restaurant deviates, how often people eat out, or why anyone’s weight changes.</p>
+      <p>The share slider doesn’t assume a typical share. 100% is the upper bound.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>Use if a judge challenges the 7,700 rule: agree it’s an approximation; the slide is about scale, not prediction.</p></aside>
+</section>
+<!-- =========================================================
+     5 · REGULATION — THREE QUESTIONS
+========================================================= -->
+<section class="slide appx" data-appendix="1" data-title="A8a Saudi rules: three questions">
+  <div class="kicker">A8a · Saudi rules: three questions · sources reviewed to 6 Dec 2026</div>
+  <h1 class="h1" style="font-size:72px">The rules make menus <em>show</em> the number. Who shows it’s <span class="am">right?</span></h1>
+  <div class="q3">
+    <div class="qc f" data-f="1">
+      <div class="qn">1 · What must be shown?</div>
+      <div class="qb">Calories next to every item, since <b>1 Jan 2019</b>.</div>
+      <p>Updated regulation <b>SFDA.FD 2604:2024</b> in force 1 Jan 2025. Menus must state adults need about <b>2,000 kcal a day</b>. Since 1 Jul 2025: caffeine, high-salt icon, burn-off time.</p>
+      <div class="src">SFDA Board list (Jun 2024) · SFDA news (Feb 2025) · Saudi Gazette (Jan 2019)</div>
+    </div>
+    <div class="qc f" data-f="2">
+      <div class="qn">2 · How accurate must it be?</div>
+      <div class="qb"><span class="amber" style="font-size:54px;font-weight:800">±20%</span> for meal calories, in SFDA’s published <b>consultation draft</b> of 2604.</div>
+      <p>The draft doesn’t say how the deviation is measured. The final 2024 text wasn’t reviewed. SFDA offers a free calorie <b>calculator</b> for establishments.</p>
+      <div class="src">Istitlaa draft, item 5.1 (updated Nov 2022) · calories.sfda.gov.sa</div>
+    </div>
+    <div class="qc f" data-f="3">
+      <div class="qn">3 · Who checks, and how?</div>
+      <div class="qb">Municipalities inspect display. SFDA was tasked with <b>checking calculations</b>.</div>
+      <p>2019 SFDA inspections cited “calories calculated incorrectly.” Lab sampling of served meals: <b>not found</b> in sources reviewed. Fines reported at launch: SAR 100–10,000, covering non-display and inaccuracy.</p>
+      <div class="src">SFDA news (Jun 2019) · Al-Watan / Argaam (2018, press)</div>
+    </div>
+  </div>
+  <div class="divide f" data-f="4" style="margin-top:22px;padding:22px 34px">
+    <div class="a teal" style="font-size:30px">Required: display &amp; calculate<small>Compliance is checked mainly at the menu and the calculation</small></div>
+    <div class="x">+</div>
+    <div class="b amber" style="font-size:30px">Proposed: independent evidence from the plate<small>A voluntary layer on top of compliance. Not required by, or endorsed in, any regulation.</small></div>
+  </div>
+  <aside class="notes">
+    <p>Three questions, one click each. Stress “draft” on the ±20%.</p>
+  <p>“Three questions about Saudi rules. [click] First, what must be shown? Calories next to every menu item since January 2019, updated in regulation SFDA.FD 2604, which came into force in January 2025. Menus must also state that adults need about 2,000 calories a day, which is where our 2,000 came from. And since July 2025 there are caffeine, salt and burn-off labels too.</p>
+  <p>[click] Second, how accurate does it have to be? SFDA’s published consultation draft of that regulation sets a tolerance of plus or minus 20 percent for meal calories. Two caveats: it’s the draft, we couldn’t review the final adopted text, and the draft doesn’t say how deviation is measured. SFDA also provides a free online calculator to help restaurants compute calories.</p>
+  <p>[click] Third, who checks? Municipalities inspect the menus; SFDA was given responsibility for checking the calculations, and its 2019 inspections did cite incorrect calculations. What we did not find, in the sources we reviewed, is routine lab testing of served meals.</p>
+  <p>[click] So compliance focuses on the menu and the calculation. CalorieTrust would add something different: voluntary, independent evidence from the plate. It’s not required, and nobody has endorsed it.”</p>
+  <p><i>Transition:</i> “Here’s what that layer looks like.”</p>
+  </aside>
+</section>
+
+<section class="slide appx" data-appendix="1" data-title="A8 Saudi regulation: found / not found">
+  <div class="kicker">A8 · What does Saudi regulation already verify?</div>
+  <h1 class="h1" style="font-size:56px">What we found, and didn’t, as of 6 Dec 2026</h1>
+  <div class="row" style="gap:40px">
+    <div class="grow ap" style="font-size:21px">
+      <p><b class="teal">Found</b></p>
+      <p>• Calorie display mandatory from 1 Jan 2019 (optional from 2017).</p>
+      <p>• SFDA.FD 2604:2024 (update) approved by SFDA Board decision 42/6 (9 Jun 2024), in force 1 Jan 2025. Trade press reports phase 1 from 30 Nov 2024.</p>
+      <p>• Consultation draft of 2604 (Istitlaa, updated 14 Nov 2022): item 5.1 says meal-calorie tolerance must not exceed <b>±20%</b>. Table 5 gives nutrient tolerances.</p>
+      <p>• Required adult statement: about 2,000 kcal a day on average; needs vary.</p>
+      <p>• SFDA calorie platform (calories.sfda.gov.sa): a calculator for meal calories, with accounts for individuals and establishments.</p>
+      <p>• Reported roles (2018): municipalities monitor; SFDA verifies calculation correctness. SFDA 2019 inspections cited incorrect calculation, missing statements and missing per-item values.</p>
+    </div>
+    <div class="grow ap" style="font-size:21px">
+      <p><b class="amber">Not found in the sources reviewed</b></p>
+      <p>• The <b>final adopted</b> text of SFDA.FD 2604:2024. It’s sold via SFDA’s Mwasfah store and wasn’t reviewed, so the ±20% is confirmed for the draft only.</p>
+      <p>• How the tolerance is measured (lab analysis vs. recalculation; per serving vs. average).</p>
+      <p>• A routine procedure for <b>sampling or lab-testing served meals</b>.</p>
+      <p>• A current, official fine specific to calorie <b>inaccuracy</b>. Launch-era press (2018) reported SAR 100–10,000 for non-display and inaccurate calculation.</p>
+      <p>• An SFDA rule on the word “healthy” on restaurant menus (lead not verified). The deck avoids health wording regardless.</p>
+      <p style="color:var(--text)"><b>Answer for judges:</b> rules require display, set the format and (in the draft) a ±20% tolerance, and inspections have checked calculations. We found no routine plate-level verification. CalorieTrust is a voluntary layer and is not required or endorsed.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>Never say “there is no tolerance.” Say: “the published draft says ±20%; we couldn’t review the final text.”</p></aside>
+</section>
+<section class="slide appx" data-appendix="1" data-title="A9 Sources: Saudi">
+  <div class="kicker">A9 · Sources: Saudi-specific</div>
+  <h1 class="h1" style="font-size:56px">Saudi sources (accessed Dec 2026)</h1>
+  <div class="row" style="gap:40px">
+    <ol class="srcl grow" style="font-size:18px">
+      <li>SFDA, Board-approved technical regulations list, decision 42/6 <span class="d">9 Jun 2024</span>: SFDA.FD 2604:2024, in force 1 Jan 2025. <a href="https://sfda.gov.sa/sites/default/files/2024-07/2024FFA1.pdf" target="_blank" rel="noopener">sfda.gov.sa/…/2024FFA1.pdf</a></li>
+      <li>SFDA draft technical regulation 2604, Istitlaa consultation <span class="d">updated 14 Nov 2022</span>: requirements 1.4–31.4; item 5.1 ±20%. <a href="https://istitlaa.scbc.gov.sa/ar/health/sfda/CaloriesFoodEstablishments/Pages/default.aspx" target="_blank" rel="noopener">istitlaa.scbc.gov.sa/…/CaloriesFoodEstablishments</a></li>
+      <li>SFDA news: three new menu regulations <span class="d">27 Feb 2025</span>, effective 1 Jul 2025. <a href="https://sfda.gov.sa/en/news/17639" target="_blank" rel="noopener">sfda.gov.sa/en/news/17639</a></li>
+      <li>SFDA news: bakery and sweets compliance survey <span class="d">5 Jun 2019</span>: violations incl. incorrect calculation. <a href="https://www.sfda.gov.sa/ar/news/64555" target="_blank" rel="noopener">sfda.gov.sa/ar/news/64555</a></li>
+      <li>SFDA e-service “Calories”: meal calorie calculator. <a href="https://sfda.gov.sa/index.php/en/eservices/79608" target="_blank" rel="noopener">sfda.gov.sa/…/eservices/79608</a></li>
+    </ol>
+    <ol class="srcl grow" style="font-size:18px" start="6">
+      <li>Saudi Gazette <span class="d">1 Jan 2019</span>: display mandatory from 1 Jan 2019. <a href="https://saudigazette.com.sa/article/551475" target="_blank" rel="noopener">saudigazette.com.sa/article/551475</a></li>
+      <li>Argaam, citing Al-Watan <span class="d">2018</span>: fines SAR 100–10,000; municipal monitoring and SFDA calculation checks (press). <a href="https://www.argaam.com/ar/article/articledetail/id/587456" target="_blank" rel="noopener">argaam.com/…/587456</a></li>
+      <li>GASTAT, Physical Activity Statistics 2026 <span class="d">Oct 2026</span>: 59.9% of adults 18+ ≥150 min/week (self-reported). <a href="https://www.stats.gov.sa" target="_blank" rel="noopener">stats.gov.sa</a> · 2025: 59.1% (Saudi Gazette, Oct 2025) · 2024: 58.5% (Gulf News, Dec 2024)</li>
+      <li>Vision 2030 KPI page: adults 18+ 150 min/week, baseline 49%, 2030 target 64%. <a href="https://www.vision2030.gov.sa/en/explore/key-performance-indicator" target="_blank" rel="noopener">vision2030.gov.sa/…/key-performance-indicator</a></li>
+      <li>AlShehri &amp; AlMarzooqi, Front. Public Health <span class="d">2022</span> (data Jan–Apr 2020; Riyadh; n = 435). <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9330236" target="_blank" rel="noopener">PMC9330236</a></li>
+    </ol>
+  </div>
+  <aside class="notes"><p>Vision KPI baseline year isn’t shown on the KPI page; the slide labels it “baseline” only.</p></aside>
+</section>
+<section class="slide appx" data-appendix="1" data-title="A10 Sources: international & method">
+  <div class="kicker">A10 · Sources: international context &amp; method</div>
+  <h1 class="h1" style="font-size:56px">International context and methods</h1>
+  <div class="row" style="gap:44px">
+    <div class="grow">
+      <div class="ap" style="margin-bottom:10px"><b>International context (not Saudi data)</b></div>
+      <ol class="srcl" start="11">
+        <li>Urban LE et al. Accuracy of stated energy contents of restaurant foods. <i>JAMA</i> <span class="d">2011</span>;306(3):287–93. USA, 269 foods, 42 restaurants, bomb calorimetry. Accurate on average (+10 kcal/portion); 19% of foods &gt;100 kcal above stated. <a href="https://pubmed.ncbi.nlm.nih.gov/21771989/" target="_blank" rel="noopener">PMID 21771989</a></li>
+      </ol>
+    </div>
+    <div class="grow">
+      <div class="ap" style="margin-bottom:10px"><b>Method references (from the report)</b></div>
+      <ol class="srcl" start="12">
+        <li>FAO (2003). <i>Food energy: Methods of analysis and conversion factors</i>. FAO Food and Nutrition Paper 77.</li>
+        <li>Greenfield &amp; Southgate (2003). <i>Food composition data</i>, 2nd ed. FAO.</li>
+        <li>NIST/SEMATECH e-Handbook of Statistical Methods: Shewhart X̄ and R charts.</li>
+      </ol>
+      <div class="ap" style="margin-top:18px;font-size:20px">No market-size estimates are used. Subscription-meal market figures were dropped as proxies unrelated to calorie awareness.</div>
+    </div>
+  </div>
+  <aside class="notes"><p>The JAMA study is US-only and from 2011; present it as context for scale, never as evidence about Saudi restaurants.</p></aside>
+</section>
+
+
+<section class="slide appx" data-appendix="1" data-title="A11 Sources: Saudi market trend">
+  <div class="kicker">A11 · Sources: Saudi market trend (slide 7)</div>
+  <h1 class="h1" style="font-size:56px">Weekly activity trend and market signals</h1>
+  <div class="row" style="gap:40px">
+    <ol class="srcl grow" style="font-size:19px" start="15">
+      <li><b>2015 · 13%</b>: Vision 2030 baseline for people exercising at least once a week (target 40%), as cited in the literature. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13780319/" target="_blank" rel="noopener">PMC13780319</a></li>
+      <li><b>2019 · 19%</b>: Quality of Life Program document, as quoted by secondary sources. <span class="amber">Confirm in the primary QoL delivery plan.</span></li>
+      <li><b>2023 · 37%</b> (target 35.9%, 103% achieved): QoL Program Annual Report 2023, “percentage of people practicing sports and physical activities on a weekly basis.” <a href="https://www.vision2030.gov.sa/media/k0pnblnc/qol-2023-annual-report-en.pdf" target="_blank" rel="noopener">vision2030.gov.sa/…/qol-2023-annual-report-en.pdf</a></li>
+      <li><b>2025 · 59%</b>: QoL Program Center report on sports participation <span class="d">29 Dec 2025</span>. <a href="https://spa.gov.sa/en/N2477482" target="_blank" rel="noopener">spa.gov.sa/en/N2477482</a></li>
+    </ol>
+    <ol class="srcl grow" style="font-size:19px" start="19">
+      <li>MOH news <span class="d">28 Oct 2025</span>: Saudi Sports for All Federation chairman says physical activity rose from 13% to 60% in seven years. <a href="https://www.moh.gov.sa/en/ministry/mediacenter/news/pages/news-2025-10-28-010.aspx" target="_blank" rel="noopener">moh.gov.sa/…/news-2025-10-28-010</a></li>
+      <li>Arab News <span class="d">2025</span>: 2,423 licensed gyms and sports centres in 2024 (Sports Investment Forum, Ministry of Sport). <a href="https://www.arabnews.com/node/2596487" target="_blank" rel="noopener">arabnews.com/node/2596487</a></li>
+      <li><b>Definition caveat:</b> earlier values measure weekly sport or activity participation. The 2025 figure matches GASTAT’s adult ≥150 min/week measure (59.1%). The chart shows the official trend as reported, not a strictly like-for-like series.</li>
+    </ol>
+  </div>
+  <aside class="notes"><p>If challenged on definitions: “It’s the government’s own reported trend; the definition tightened along the way, which if anything understates growth in the stricter measure.” Don’t overclaim: say the trend is reported, not like-for-like.</p></aside>
+</section>
+
+<div id="chrome"><div id="ptrack"></div><div id="progress"></div><div id="pwm"></div><div id="pnum"></div></div>
+</div><!-- stage -->
+<div id="navbtns"><button class="nb" id="bPrev" aria-label="Previous">←</button><button class="nb" id="bGrid" aria-label="Overview">▦</button><button class="nb" id="bPres" aria-label="Presenter">P</button><button class="nb" id="bNext" aria-label="Next">→</button><button class="nb" id="bFS" aria-label="Full screen" title="Full screen (F)">⛶</button></div>
+</div><!-- deck -->
+
+<div id="overview" role="dialog" aria-label="Slide overview"><h2>Overview <span>click a slide · Esc to close · A = appendix</span></h2><div id="ovbody"></div></div>
+<div id="npanel"></div>
+<div id="help"><div class="box"><h2>Controls</h2>
+<kbd>→</kbd> <kbd>Space</kbd> <kbd>PgDn</kbd> next step &nbsp; <kbd>←</kbd> <kbd>PgUp</kbd> back<br>
+<kbd>Home</kbd> / <kbd>End</kbd> first / last main slide &nbsp; <kbd>A</kbd> appendix<br>
+<kbd>O</kbd> or <kbd>Esc</kbd> overview grid &nbsp; <kbd>P</kbd> presenter window &nbsp; <kbd>N</kbd> notes panel (same window)<br>
+<kbd>F</kbd> or ⛶ button: full screen &nbsp; <kbd>B</kbd> black screen &nbsp; <kbd>?</kbd> this help<br>
+Click the slide to advance · Shift-click to go back · Swipe on touch screens<br>
+Print / Save as PDF: <kbd>Ctrl/⌘</kbd>+<kbd>P</kbd> (all steps shown, no notes)<br><br><span style="color:#8a99a1">Press any key to close.</span></div></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,parent,text){var e=document.createElementNS(NS,tag);for(var k in attrs){if(k==="font-family")e.style.fontFamily=attrs[k];else e.setAttribute(k,attrs[k])}if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e}
+
+/* ---------- brand bits ---------- */
+function wmHTML(size){size=size||24;var s=Math.round(size*1.2);
+ return '<span class="wm" style="font-size:'+size+'px"><svg width="'+s+'" height="'+s+'" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#14E0C4" stroke-width="3"/><path d="M8 20h5M27 20h5" stroke="#14E0C4" stroke-width="3" stroke-linecap="round"/><path d="M14.5 20.5l4 4 7.5-9" fill="none" stroke="#F2F6F7" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Calorie<b>Trust</b></span></span>'}
+$("#pwm").innerHTML=wmHTML(22);
+$("#wmClose").innerHTML=wmHTML(40);
+
+var sealN=0;
+function seal(grade,size,band,color){
+ var s=size||380, c=color||"#14E0C4", id="sealarc"+(sealN++);
+ var svg='<svg class="seal" width="'+s+'" height="'+s+'" viewBox="0 0 400 400" role="img" aria-label="Concept seal: calorie accuracy grade '+grade+'">';
+ svg+='<circle cx="200" cy="200" r="192" fill="#0d1a1c" stroke="'+c+'" stroke-width="4"/>';
+ svg+='<circle cx="200" cy="200" r="132" fill="#0A0E11" stroke="'+c+'" stroke-width="2" stroke-opacity=".5"/>';
+ for(var i=0;i<72;i++){var a=i/72*Math.PI*2, long=i%6===0, r1=long?118:124, r2=132;
+  svg+='<line x1="'+(200+Math.cos(a)*r1).toFixed(1)+'" y1="'+(200+Math.sin(a)*r1).toFixed(1)+'" x2="'+(200+Math.cos(a)*r2).toFixed(1)+'" y2="'+(200+Math.sin(a)*r2).toFixed(1)+'" stroke="'+c+'" stroke-opacity="'+(long?.9:.45)+'" stroke-width="'+(long?3:1.5)+'"/>'}
+ svg+='<defs><path id="'+id+'" d="M 200,200 m -160,0 a 160,160 0 1,1 320,0 a 160,160 0 1,1 -320,0"/></defs>';
+ svg+='<text font-size="21" font-weight="800" letter-spacing="5.5" fill="#F2F6F7" style="font-family:var(--mono)"><textPath href="#'+id+'" startOffset="2%">CALORIETRUST · MENU CALORIE ACCURACY · CONCEPT ·</textPath></text>';
+ svg+='<text x="200" y="132" text-anchor="middle" font-size="31" font-weight="800" letter-spacing="3" fill="#F2F6F7">EAT EASY</text>';
+ svg+='<text x="200" y="240" text-anchor="middle" font-size="124" font-weight="800" fill="'+c+'" letter-spacing="-4">'+grade+'</text>';
+ svg+='<text x="200" y="278" text-anchor="middle" font-size="22" font-weight="700" fill="#A9B6BD" style="font-family:var(--mono)">'+(band||"±5%")+'</text>';
+ svg+='</svg>';return svg}
+$("#seal5").innerHTML=seal("A",400,"±5%");
+$("#seal16").innerHTML=seal("A",440,"±5%");
+
+/* ---------- waffles ---------- */
+function waffle(id,a,b,c){var h="";for(var i=0;i<a;i++)h+="<i></i>";for(i=0;i<b;i++)h+='<i class="b"></i>';for(i=0;i<c;i++)h+='<i class="c"></i>';$(id).innerHTML=h}
+waffle("#wN",40,0,0);waffle("#wB",35,5,0);waffle("#wC",24,11,5);
+waffle("#i1",30,0,0);waffle("#i2",29,1,0);waffle("#i3",25,5,0);waffle("#i4",15,10,5);
+$$("#i1 i,#i2 i,#i3 i,#i4 i").forEach(function(x){x.style.width="26px";x.style.height="26px"});
+
+/* ---------- meal interactive ---------- */
+var COMP=[{k:"rice",n:"Rice",e:1.30,std:200,ex:205,min:150,max:260,st:1},
+          {k:"chk",n:"Chicken",e:1.65,std:140,ex:145,min:100,max:190,st:1},
+          {k:"sauce",n:"Sauce",e:4.00,std:20,ex:25,min:10,max:40,st:1},
+          {k:"veg",n:"Vegetables",e:0.29,std:100,ex:100,min:60,max:140,st:1}];
+var DECL=600, meal={};
+(function buildSliders(){var h="";COMP.forEach(function(c){meal[c.k]=c.ex;
+ h+='<div class="sl"><div class="nm">'+c.n+'<small>'+c.e.toFixed(2)+' kcal/g</small></div><input type="range" min="'+c.min+'" max="'+c.max+'" step="'+c.st+'" value="'+c.ex+'" data-k="'+c.k+'" aria-label="'+c.n+' grams"><div class="val"><span id="v_'+c.k+'">'+c.ex+'</span> g<small>spec '+c.std+' g · <span class="d" id="d_'+c.k+'"></span></small></div></div>'});
+ $("#sliders").innerHTML=h;
+ $$("#sliders input").forEach(function(inp){inp.addEventListener("input",function(){meal[inp.dataset.k]=+inp.value;updMeal()})});
+ $$("#s-meal [data-preset]").forEach(function(b){b.addEventListener("click",function(){var p=b.dataset.preset;COMP.forEach(function(c){meal[c.k]=p==="recipe"?c.std:c.ex;$('#sliders input[data-k="'+c.k+'"]').value=meal[c.k]});updMeal()})});
+})();
+var band=$("#bandSvg"), BX0=40, BX1=880, BR=20; // -20..+20 %
+function bx(p){return BX0+(p+BR)/(2*BR)*(BX1-BX0)}
+(function buildBand(){
+ var zones=[[15,20,"#2a3138",""],[10,15,"rgba(255,107,91,.28)","C"],[5,10,"rgba(255,178,36,.30)","B"],[0,5,"rgba(20,224,196,.38)","A"]];
+ zones.forEach(function(z){[1,-1].forEach(function(sg){var x1=bx(sg*z[0]),x2=bx(sg*z[1]);el("rect",{x:Math.min(x1,x2),y:40,width:Math.abs(x2-x1),height:52,fill:z[2]},band);
+   if(z[3])el("text",{x:(x1+x2)/2,y:74,"text-anchor":"middle","font-size":22,"font-weight":800,fill:"#F2F6F7","font-family":"var(--sans)"},band,z[3])})});
+ [-15,-10,-5,0,5,10,15].forEach(function(p){el("line",{x1:bx(p),y1:92,x2:bx(p),y2:102,stroke:"#71818A","stroke-width":2},band);
+   el("text",{x:bx(p),y:126,"text-anchor":"middle","font-size":19,fill:"#A9B6BD","font-family":"var(--mono)"},band,(p>0?"+":"")+p+"%")});
+ el("line",{x1:bx(0),y1:36,x2:bx(0),y2:96,stroke:"#F2F6F7","stroke-width":2,"stroke-dasharray":"4 4"},band);
+ var m=el("g",{id:"mMark"},band);
+ el("path",{d:"M-13,0 L13,0 L0,20 z",fill:"#FFFFFF"},m);
+ el("line",{x1:0,y1:20,x2:0,y2:96,stroke:"#FFFFFF","stroke-width":4},m);
+ el("text",{x:0,y:-8,"text-anchor":"middle","font-size":20,"font-weight":800,fill:"#FFFFFF","font-family":"var(--mono)",id:"mMarkT"},m,"");
+})();
+function updMeal(){
+ var tot=0;COMP.forEach(function(c){tot+=meal[c.k]*c.e});
+ var d=(tot-DECL)/DECL*100, ad=Math.abs(d);
+ $("#mTot").textContent=tot.toFixed(2);
+ var dv=$("#mDev");dv.textContent=(d>=0?"+":"−")+Math.abs(d).toFixed(2)+"%";
+ dv.style.color=ad<=5?"var(--teal)":ad<=10?"var(--amber)":ad<=15?"var(--coral)":"#ff9b8f";
+ COMP.forEach(function(c){$("#v_"+c.k).textContent=meal[c.k];var dk=(meal[c.k]-c.std)*c.e;$("#d_"+c.k).textContent=(dk>=0?"+":"−")+Math.abs(dk).toFixed(2)+" kcal";
+   var inp=$('#sliders input[data-k="'+c.k+'"]');inp.style.setProperty("--p",((meal[c.k]-c.min)/(c.max-c.min)*100)+"%")});
+ var cl=Math.max(-BR+.3,Math.min(BR-.3,d));
+ $("#mMark").setAttribute("transform","translate("+bx(cl).toFixed(1)+",16)");
+ $("#mMarkT").textContent="";
+ var g=ad<=5?"A":ad<=10?"B":ad<=15?"C":null;
+ $$("#s-meal .gk").forEach(function(k){k.classList.toggle("hit",k.dataset.g===g)});
+ var nm={A:"High Accuracy",B:"Standard Accuracy",C:"Baseline Accuracy"};
+ $("#mBand").innerHTML=g?('This serving falls in the <span class="teal">'+g+' band</span> ('+nm[g]+'). '+(ad>5?'<span class="mute" style="font-weight:400">Outside ±5%.</span>':'')):'<span class="coral">Beyond ±15%: no grade band contains this serving.</span>';
+ $$("#s-meal [data-preset]").forEach(function(b){var p=b.dataset.preset,on=COMP.every(function(c){return meal[c.k]===(p==="recipe"?c.std:c.ex)});b.classList.toggle("on",on)});
+}
+updMeal();
+
+/* ---------- control chart ---------- */
+var P=[-0.15,-0.05,0.02,0.10,0.10,-0.18,-0.08,0.0,0.08,0.16,-0.16,-0.06,0.02,0.12,0.16,-0.18,-0.06,0.02,0.10,0.08,-0.14,-0.06,0.0,0.10,0.06];
+var MEANS=P.map(function(p){return +(20+p).toFixed(2)}).concat([20.10,19.95,20.15,19.90,20.05],[21.5,21.8,22.0,21.7,22.0],[23.8,24.0,24.2,23.9,24.6]);
+var RANGES=[0.8,1.2,1.0,0.9,1.1,0.8,1.2,1.0,0.9,1.1,0.8,1.2,1.0,0.9,1.2,0.8,1.0,1.2,1.0,0.9,1.1,0.8,1.2,1.0,0.9].concat([1.0,1.1,0.9,1.0,1.0],[1.2,1.4,1.2,1.3,1.4],[1.8,2.0,2.2,2.4,2.6]);
+var XB=MEANS.slice(0,25).reduce(function(a,b){return a+b},0)/25, RB=RANGES.slice(0,25).reduce(function(a,b){return a+b},0)/25;
+var A2=0.577,D3=0,D4=2.115, UCLx=XB+A2*RB, LCLx=XB-A2*RB, UCLr=D4*RB, LCLr=D3*RB;
+window.__ccCheck={XB:XB,RB:RB,UCLx:UCLx,LCLx:LCLx,UCLr:UCLr,closeMean:MEANS.slice(35).reduce(function(a,b){return a+b},0)/5};
+var PH=[[1,25,"Baseline","rgba(255,255,255,.035)"],[26,30,"Normal","rgba(20,224,196,.10)"],[31,35,"Busy","rgba(255,178,36,.13)"],[36,40,"Closing","rgba(255,107,91,.14)"]];
+function drawCC(svg){
+ svg.innerHTML="";
+ var L=80,R=1030,W=R-L;
+ function X(i){return L+(i-0.5)/40*W}
+ function panel(y0,h,lo,hi,vals,lims,title,unit,ticks){
+   var Y=function(v){return y0+h-(v-lo)/(hi-lo)*h};
+   el("text",{x:L,y:y0-16,"font-size":22,"font-weight":700,fill:"#F2F6F7","font-family":"var(--sans)"},svg,title);
+   PH.forEach(function(p,k){var g=el("g",{class:"ph ph"+k},svg);el("rect",{x:X(p[0])-W/80,y:y0,width:(p[1]-p[0]+1)*W/40,height:h,fill:p[3]},g);
+     if(y0<100)el("text",{x:(X(p[0])+X(p[1]))/2,y:y0+24,"text-anchor":"middle","font-size":17,"font-weight":700,fill:"#A9B6BD"},g,p[2].toUpperCase())});
+   ticks.forEach(function(t){el("text",{x:L-12,y:Y(t)+6,"text-anchor":"end","font-size":16,fill:"#71818A"},svg,t);el("line",{x1:L,y1:Y(t),x2:R,y2:Y(t),stroke:"rgba(255,255,255,.05)"},svg)});
+   lims.forEach(function(l){el("line",{x1:L,y1:Y(l[0]),x2:R,y2:Y(l[0]),stroke:l[2],"stroke-width":2,"stroke-dasharray":l[3]||"8 6"},svg);
+     el("text",{x:R+10,y:Y(l[0])+6,"font-size":17,"font-weight":700,fill:l[2]},svg,l[1])});
+   PH.forEach(function(p,k){var g=el("g",{class:"ph ph"+k},svg),d="";
+     var s=p[0]-1, e=p[1];var start=k===0?1:s; // connect from previous point
+     for(var i=start;i<=e;i++){d+=(i===start?"M":"L")+X(i).toFixed(1)+","+Y(vals[i-1]).toFixed(1)}
+     el("path",{d:d,fill:"none",stroke:"#cfe0e6","stroke-width":2.5,"stroke-opacity":.8},g);
+     for(i=p[0];i<=e;i++){var v=vals[i-1],out=v>lims[0][0]+1e-9||v<lims[lims.length-1][0]-1e-9;
+       el("circle",{cx:X(i),cy:Y(v),r:out?9:6,fill:out?"#FFB224":"#F2F6F7",stroke:out?"#0A0E11":"none","stroke-width":2},g)}});
+   [1,10,20,30,40].forEach(function(t){el("text",{x:X(t),y:y0+h+24,"text-anchor":"middle","font-size":15,fill:"#71818A"},svg,t)});
+ }
+ panel(40,250,18,26,MEANS,[[UCLx,"UCL "+UCLx.toFixed(3),"#FFB224"],[XB,"CL "+XB.toFixed(3),"#A9B6BD","3 6"],[LCLx,"LCL "+LCLx.toFixed(3),"#FFB224"]],"Mean chart · average sauce per subgroup (g)","g",[18,20,22,24,26]);
+ panel(400,240,0,3,RANGES,[[UCLr,"UCL "+UCLr.toFixed(3),"#FFB224"],[RB,"CL "+RB.toFixed(3),"#A9B6BD","3 6"],[LCLr,"LCL 0","#FFB224"]],"Range chart · spread within each subgroup (g)","g",[0,1,2,3]);
+ el("text",{x:(L+R)/2,y:692,"text-anchor":"middle","font-size":16,fill:"#71818A"},svg,"subgroup number · limits fixed from subgroups 1–25 · amber points are outside limits");
+}
+var cc=$("#cc");drawCC(cc);
+var CALL={
+ "0":{t:"Baseline: set the limits",m:"25 subgroups average 20.00 g. Limits 19.423 – 20.577 g.",r:"Average spread 1.000 g. Upper limit 2.115 g.",s:"Limits come from the kitchen’s own stable baseline and stay fixed afterwards."},
+ "1":{t:"Normal service: stable",m:"All subgroups inside the limits, around 20 g.",r:"Spread inside the limits.",s:"On target and consistent. Nothing to investigate."},
+ "2":{t:"Busy: the mean shifts up",m:"Every subgroup above the upper limit, about 21.8 g.",r:"Spread still inside the limits.",s:"A consistent over-pour, not chaos. Look at method or equipment."},
+ "3":{t:"Closing: bigger and less consistent",m:"Mean ≈ 24.1 g, about 4 g over spec.",r:"3 of 5 subgroups above 2.115 g. Variation has grown.",s:"Two different signals. Both trigger investigation; neither names the cause."},
+ "all":{t:"All periods",m:"Normal stays in. Busy and closing shift above the upper limit.",r:"Only closing breaks the range limit.",s:"Bands say how far off. Charts say when it changed, and how."}};
+function setCC(show,focus){cc.setAttribute("data-show",show);cc.setAttribute("data-focus",focus);var c=CALL[focus];
+ $("#ccCall").innerHTML='<div class="ttl">'+c.t+'</div><div class="ln"><b>Mean</b><span>'+c.m+'</span></div><div class="ln"><b>Range</b><span>'+c.r+'</span></div><div class="so">'+c.s+'</div>';
+ $$("#ccBtns .btn").forEach(function(b){b.classList.toggle("on",b.dataset.ph===String(focus))})}
+$$("#ccBtns .btn").forEach(function(b){b.addEventListener("click",function(e){e.stopPropagation();var p=b.dataset.ph;setCC(p==="all"?3:+p>=0?Math.max(+p,+cc.getAttribute("data-show")):3,p)})});
+setCC(3,"all");
+
+/* ---------- fishbone ---------- */
+(function(){var g=$("#bones");
+ var bones=[[180,"Equipment","dispenser output",-1],[430,"Methods","uneven portioning",-1],[680,"Ingredients","batch thickness",-1],
+            [180,"People","extra presses in a rush",1],[430,"Measurement","tare / scale error",1],[680,"Operating conditions","busy & closing load",1]];
+ bones.forEach(function(b,i){var x=b[0],up=b[3]<0,y2=up?60:540,x2=x-130;
+  var gg=el("g",{},g);
+  el("line",{x1:x+70,y1:300,x2:x2+70,y2:y2,stroke:"#5f727d","stroke-width":3},gg);
+  el("text",{x:x2+70,y:up?y2-18:y2+34,"text-anchor":"middle","font-size":24,"font-weight":800,fill:"#14E0C4"},gg,b[1]);
+  var my=up?160:440, mx=x+70-(130*(Math.abs(my-300)/240));
+  el("line",{x1:mx,y1:my,x2:mx+170,y2:my,stroke:"#FFB224","stroke-width":2},gg);
+  el("text",{x:mx+12,y:my-10,"font-size":19,fill:"#F2F6F7"},gg,b[2]);
+ })})();
+
+/* ---------- grade explorer ---------- */
+var exT=[],exRaf=null;
+function updEx(){var v=+$("#exMax").value;$("#exVal").textContent=v.toFixed(1);
+ $("#exMax").style.setProperty("--p",(v/20*100)+"%");
+ var g=v<=5?"A":v<=10?"B":v<=15?"C":"—", all=$$(".exC").every(function(c){return c.checked});
+ $$(".exC").forEach(function(c){c.closest(".chk").classList.toggle("on",c.checked)});
+ var band={A:"±5%",B:"±10%",C:"±15%","—":">15%"}[g];
+ var col={A:"#14E0C4",B:"#FFB224",C:"#FF6B5B","—":"#FF6B5B"}[g];
+ var nm={A:"High Accuracy",B:"Standard Accuracy",C:"Baseline Accuracy"};
+ $("#exSeal").innerHTML=seal(g,360,band,col);
+ $("#exRes").style.setProperty("--glow",col+"55");
+ $("#exCg").textContent=all&&g!=="—"?"Approved grade":"Candidate grade";
+ $("#exS").innerHTML=g==="—"?'<span class="coral">No grade</span><small>Largest discrepancy exceeds every proposed band.</small>':
+   all?('<span class="teal">Reviewer may approve '+g+'</span><small>'+nm[g]+'. Approved by someone who didn’t do the assessment.</small>'):
+   ('<span class="amber">Further evidence required</span><small>'+g+' ('+nm[g]+') is a numerical candidate, not a certification decision.</small>')}
+function exStop(){exT.forEach(clearTimeout);exT=[];if(exRaf){cancelAnimationFrame(exRaf);exRaf=null}}
+function exReset(){exStop();$("#exMax").value=11.8;$$(".exC").forEach(function(c){c.checked=false});updEx()}
+function exFinal(){exStop();$("#exMax").value=4.2;$$(".exC").forEach(function(c){c.checked=true});updEx()}
+function exAnimate(){
+ exReset();
+ var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ if(reduce){exFinal();return}
+ exT.push(setTimeout(function(){var t0=null,from=11.8,to=4.2,dur=2600;
+  function f(ts){if(t0==null)t0=ts;var u=Math.min(1,(ts-t0)/dur),e=1-Math.pow(1-u,3);
+   $("#exMax").value=(from+(to-from)*e).toFixed(1);updEx();
+   if(u<1)exRaf=requestAnimationFrame(f);else{exRaf=null;
+    $$(".exC").forEach(function(c,i){exT.push(setTimeout(function(){c.checked=true;updEx()},900+i*1100))})}}
+  exRaf=requestAnimationFrame(f)},700));
+}
+$("#exMax").addEventListener("input",function(){exStop();updEx()});$$(".exC").forEach(function(c){c.addEventListener("change",function(){updEx()})});
+$("#exReset").addEventListener("click",function(e){e.stopPropagation();exReset()});
+$("#exPlay").addEventListener("click",function(e){e.stopPropagation();exAnimate()});
+updEx();
+
+/* ---------- lifecycle ---------- */
+var LC=[
+ {n:"Assess",t:"Assess the evidence",p:["Every covered item’s calculation reviewed. Representative servings across normal, busy and closing periods. Repeated monitoring of high-risk items."],st:["Assessment in progress","#b26b00"]},
+ {n:"Decide",t:"An independent decision",p:["The assessor prepares findings. A technical reviewer who <b>did not</b> perform the assessment approves, defers or rejects. Conflicts of interest are recorded first."],st:["Decision pending","#b26b00"]},
+ {n:"Seal + register",t:"Seal and public register",p:["Each certificate names the restaurant, branch(es), covered menu, grade, issue and expiry dates, and a unique number. A QR code links to live status.","Display is allowed only for the approved scope."],st:["Active","#0a8f7c"]},
+ {n:"Monitor",t:"Monitor for 12 months (proposed)",p:["Validity depends on continued conformity and the agreed monitoring of selected items and components. Control-chart signals trigger investigation."],st:["Active","#0a8f7c"]},
+ {n:"Change → review",t:"Change triggers review",p:["A minor change gets a document check. A material change needs new evidence. If a change undermines the evidence, the affected scope is suspended pending review."],chips:["Recipe / ingredient / supplier","Serving size or standard additions","New equipment or method","New items or branches","Repeated chart signals","Substantiated complaint","Misleading seal use"],st:["Under review","#b26b00"]},
+ {n:"Renew · suspend · appeal",t:"Renew, suspend or appeal",p:["Renewal needs fresh measurements, because passing last year isn’t enough. Unresolved findings lead to suspension; serious ones to withdrawal. Appeals go to someone not involved in the decision. Expired seals come down."],st:["Renewed · or suspended","#0a8f7c"]}];
+var lcI=0;
+(function(){var h="";LC.forEach(function(s,i){h+='<button class="st6" data-i="'+i+'"><span class="dot">'+(i+1)+'</span><span class="lb">'+s.n+'</span></button>'});$("#lcSteps").innerHTML=h;
+ $$("#lcSteps .st6").forEach(function(b){b.addEventListener("click",function(e){e.stopPropagation();setLC(+b.dataset.i)})})})();
+function qrSVG(){var s='<svg width="96" height="96" viewBox="0 0 21 21" aria-hidden="true"><rect width="21" height="21" fill="#fff"/>';var seed=7;
+ function rnd(){seed=(seed*9301+49297)%233280;return seed/233280}
+ for(var y=0;y<21;y++)for(var x=0;x<21;x++){var f=(x<7&&y<7)||(x>13&&y<7)||(x<7&&y>13);if(f)continue;if(rnd()>.55)s+='<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="#0B1216"/>'}
+ [[0,0],[14,0],[0,14]].forEach(function(p){s+='<rect x="'+p[0]+'" y="'+p[1]+'" width="7" height="7" fill="#0B1216"/><rect x="'+(p[0]+1)+'" y="'+(p[1]+1)+'" width="5" height="5" fill="#fff"/><rect x="'+(p[0]+2)+'" y="'+(p[1]+2)+'" width="3" height="3" fill="#0B1216"/>'});
+ return s+'</svg>'}
+function setLC(i){lcI=Math.max(0,Math.min(LC.length-1,i));var s=LC[lcI];
+ $$("#lcSteps .st6").forEach(function(b,k){b.classList.toggle("cur",k===lcI);b.classList.toggle("done",k<lcI)});
+ var h='<h3>'+(lcI+1)+' · '+s.t+'</h3>';s.p.forEach(function(p){h+='<p>'+p+'</p>'});
+ if(s.chips){h+='<div class="chips">'+s.chips.map(function(c){return '<span class="chip">'+c+'</span>'}).join("")+'</div>'}
+ $("#lcD").innerHTML=h;
+ $("#lcReg").innerHTML='<div class="rh"><span class="t">CalorieTrust public register</span><span class="concept">CONCEPT MOCKUP</span></div>'+
+  '<div class="rr"><span>Restaurant</span><span>Sample Kitchen <i style="color:#5b6b74">(fictional)</i></span></div>'+
+  '<div class="rr"><span>Grade</span><span>'+(lcI<2?"—":"B · Standard Accuracy")+'</span></div>'+
+  '<div class="rr"><span>Validity</span><span>'+(lcI<2?"—":"12 months from issue")+'</span></div>'+
+  '<div class="rr"><span>Status</span><span class="stat" style="color:'+s.st[1]+'">● '+s.st[0]+'</span></div>'+
+  '<div class="rr"><span>Certificate</span><span class="mono">CT-DEMO-0001</span></div>'+
+  '<div class="rseal">'+seal(lcI<2?"—":"B",132,lcI<2?"pending":"±10%",lcI<2?"#FFB224":(lcI===4?"#FFB224":"#14E0C4"))+'</div>'+
+  '<div class="qr">'+qrSVG()+'</div>'}
+$("#lcPrev").onclick=function(e){e.stopPropagation();setLC(lcI-1)};$("#lcNext").onclick=function(e){e.stopPropagation();setLC(lcI+1)};
+setLC(0);
+
+/* ---------- magnitude demo ---------- */
+var mg={d:10,s:100,anim:null};
+var mgSvg=$("#magSvg"), MX0=90, MX1=1000, MY0=330, MY1=40, MKG=1.6;
+function mX(d){return MX0+(d+20)/40*(MX1-MX0)}
+function mY(k){return MY0-(k+MKG)/(2*MKG)*(MY0-MY1)}
+function kgOf(d,s){return d/100*2000*(s/100)*30/7700}
+function fmtS(v,dp){var a=Math.abs(v).toFixed(dp);return (v>0?"+":v<0?"−":"±")+a.replace(/\B(?=(\d{3})+(?!\d))/g,",")}
+(function buildMag(){
+ var bands=[[10,15,"rgba(255,107,91,.10)"],[5,10,"rgba(255,178,36,.11)"],[0,5,"rgba(20,224,196,.15)"]];
+ bands.forEach(function(b){[1,-1].forEach(function(sg){var x1=mX(sg*b[0]),x2=mX(sg*b[1]);el("rect",{x:Math.min(x1,x2),y:MY1,width:Math.abs(x2-x1),height:MY0-MY1,fill:b[2]},mgSvg)})});
+ [["±5%",5,"#14E0C4"],["±10%",10,"#FFB224"],["±15%",15,"#FF6B5B"]].forEach(function(l){el("text",{x:mX(l[1])-4,y:MY1+22,"text-anchor":"end","font-size":17,"font-weight":700,fill:l[2],"font-family":"var(--mono)"},mgSvg,l[0])});
+ [-1.6,-0.8,0,0.8,1.6].forEach(function(k){el("line",{x1:MX0,y1:mY(k),x2:MX1,y2:mY(k),stroke:k===0?"#5f727d":"rgba(255,255,255,.07)","stroke-width":k===0?2:1},mgSvg);
+   el("text",{x:MX0-12,y:mY(k)+6,"text-anchor":"end","font-size":17,fill:"#71818A","font-family":"var(--mono)"},mgSvg,(k>0?"+":"")+k.toFixed(1))});
+ [-20,-15,-10,-5,0,5,10,15,20].forEach(function(d){el("text",{x:mX(d),y:MY0+28,"text-anchor":"middle","font-size":17,fill:"#A9B6BD","font-family":"var(--mono)"},mgSvg,(d>0?"+":"")+d+"%")});
+ el("text",{x:(MX0+MX1)/2,y:MY0+50,"text-anchor":"middle","font-size":16,fill:"#71818A","font-family":"var(--mono)"},mgSvg,"deviation, plate vs. logged");
+ el("text",{x:MX0-70,y:MY1-14,"font-size":16,fill:"#71818A","font-family":"var(--mono)"},mgSvg,"kg / month (approx.)");
+ el("line",{id:"mgLine",stroke:"#cfe0e6","stroke-width":3},mgSvg);
+ el("g",{id:"mgRefs"},mgSvg);
+ el("line",{id:"mgVx",stroke:"#FFFFFF","stroke-width":1.5,"stroke-dasharray":"5 5"},mgSvg);
+ el("line",{id:"mgHy",stroke:"#FFFFFF","stroke-width":1.5,"stroke-dasharray":"5 5"},mgSvg);
+ el("circle",{id:"mgDot",r:11,fill:"#14E0C4",stroke:"#0A0E11","stroke-width":3},mgSvg);
+ el("text",{id:"mgLbl","font-size":26,"font-weight":800,fill:"#FFFFFF","font-family":"var(--mono)"},mgSvg,"");
+ $("#mgR").addEventListener("input",function(){stopMag();mg.d=+this.value;updMag()});
+ $("#mgS").addEventListener("input",function(){mg.s=+this.value;updMag()});
+ $("#mgPlay").addEventListener("click",function(e){e.stopPropagation();sweepMag(true)});
+ $$("#mgDevBtns [data-d]").forEach(function(b){b.addEventListener("click",function(e){e.stopPropagation();stopMag();mg.d=+b.dataset.d;updMag()})});
+ $$("#mgShBtns [data-s]").forEach(function(b){b.addEventListener("click",function(e){e.stopPropagation();mg.s=+b.dataset.s;updMag()})});
+})();
+function updMag(){
+ var d=mg.d,s=mg.s,day=d/100*2000*s/100,wk=day*30,kg=wk/7700,ad=Math.abs(d);
+ var col=ad<=5?"var(--teal)":ad<=10?"var(--amber)":ad<=15?"var(--coral)":"#ff9b8f";
+ $("#mgDev").textContent=fmtS(d,1)+"%";$("#mgDev").style.color=col;
+ $("#mgDay").textContent=fmtS(Math.round(day),0);$("#mgWk").textContent=fmtS(Math.round(wk),0);
+ $("#mgKg").textContent="≈ "+fmtS(kg,2);
+ $("#mgOp1").textContent=s===100?"× 2,000 kcal":"× 2,000 × "+s+"%";
+ $("#mgSv").textContent=s;
+ $("#mgShareNote").textContent=s===100?"100% is the worst-case upper bound, not a typical share.":"Scaled to "+s+"% of intake from restaurants. No typical share is assumed.";
+ var r=$("#mgR");r.value=d;r.style.setProperty("--p",((d+20)/40*100)+"%");$("#mgS").style.setProperty("--p",((s-10)/90*100)+"%");
+ var y1=kgOf(-20,s),y2=kgOf(20,s);
+ var L=$("#mgLine");L.setAttribute("x1",mX(-20));L.setAttribute("y1",mY(y1));L.setAttribute("x2",mX(20));L.setAttribute("y2",mY(y2));
+ var g=$("#mgRefs");g.innerHTML="";[5,10,15,20].forEach(function(v){var k=kgOf(v,s);el("circle",{cx:mX(v),cy:mY(k),r:5,fill:"#cfe0e6"},g);el("text",{x:mX(v)+8,y:mY(k)+22,"font-size":15,fill:"#A9B6BD","font-family":"var(--mono)"},g,"≈"+k.toFixed(2))});
+ $$("#mgDevBtns [data-d]").forEach(function(b){b.classList.toggle("on",+b.dataset.d===d)});
+ $$("#mgShBtns [data-s]").forEach(function(b){b.classList.toggle("on",+b.dataset.s===s)});
+ var x=mX(d),y=mY(kg);
+ $("#mgVx").setAttribute("x1",x);$("#mgVx").setAttribute("x2",x);$("#mgVx").setAttribute("y1",MY0);$("#mgVx").setAttribute("y2",y);
+ $("#mgHy").setAttribute("x1",MX0);$("#mgHy").setAttribute("x2",x);$("#mgHy").setAttribute("y1",y);$("#mgHy").setAttribute("y2",y);
+ $("#mgDot").setAttribute("cx",x);$("#mgDot").setAttribute("cy",y);$("#mgDot").setAttribute("fill",ad<=5?"#14E0C4":ad<=10?"#FFB224":"#FF6B5B");
+ var lb=$("#mgLbl");lb.textContent="≈ "+fmtS(kg,2)+" kg / month";lb.setAttribute("x",MX0+16);lb.setAttribute("y",MY1+34);
+}
+function stopMag(){if(mg.anim){cancelAnimationFrame(mg.anim);mg.anim=null}}
+function sweepMag(force){
+ stopMag();
+ var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ if(reduce&&!force){mg.d=10;updMag();return}
+ var keys=[[0,0],[1400,20],[3400,-20],[4800,10]],t0=null;
+ function ease(t){return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2}
+ function frame(ts){if(t0==null)t0=ts;var t=ts-t0,i=0;while(i<keys.length-2&&t>keys[i+1][0])i++;
+  var a=keys[i],b=keys[i+1],u=Math.min(1,Math.max(0,(t-a[0])/(b[0]-a[0])));
+  mg.d=Math.round((a[1]+(b[1]-a[1])*ease(u))*2)/2;updMag();
+  if(t<keys[keys.length-1][0])mg.anim=requestAnimationFrame(frame);else{mg.anim=null;mg.d=10;updMag()}}
+ mg.anim=requestAnimationFrame(frame);
+}
+updMag();
+
+/* ---------- trend chart ---------- */
+function drawTrend(instant){var svg=$("#trendSvg");svg.innerHTML="";
+ var pts=[[2015,13,"Vision 2030 baseline"],[2019,19,"QoL Program"],[2023,37,"QoL annual report"],[2025,59,"QoL Program Center"]];
+ var X0=90,X1=1000,Y0=440,Y1=40,lo=0,hi=70,yr0=2014,yr1=2026;
+ var X=function(y){return X0+(y-yr0)/(yr1-yr0)*(X1-X0)},Y=function(v){return Y0-(v-lo)/(hi-lo)*(Y0-Y1)};
+ [0,20,40,60].forEach(function(v){el("line",{x1:X0,y1:Y(v),x2:X1,y2:Y(v),stroke:"rgba(255,255,255,.07)"},svg);el("text",{x:X0-14,y:Y(v)+6,"text-anchor":"end","font-size":17,fill:"#71818A","font-family":"var(--mono)"},svg,v+"%")});
+ [2015,2017,2019,2021,2023,2025].forEach(function(y){el("text",{x:X(y),y:Y0+32,"text-anchor":"middle","font-size":19,fill:"#A9B6BD","font-family":"var(--mono)"},svg,y)});
+ el("line",{x1:X0,y1:Y0,x2:X1,y2:Y0,stroke:"#5f727d","stroke-width":2},svg);
+ // 2019 to 2025 highlight band
+ el("rect",{x:X(2019),y:Y1,width:X(2025)-X(2019),height:Y0-Y1,fill:"rgba(20,224,196,.06)"},svg);
+ var defs=el("defs",{},svg),lg=el("linearGradient",{id:"trendG",x1:0,y1:0,x2:0,y2:1},defs);
+ el("stop",{offset:"0","stop-color":"#14E0C4","stop-opacity":".45"},lg);el("stop",{offset:"1","stop-color":"#14E0C4","stop-opacity":"0"},lg);
+ var d="",ad="M"+X(pts[0][0])+","+Y0;
+ pts.forEach(function(p,i){d+=(i?"L":"M")+X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1);ad+="L"+X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)});
+ ad+="L"+X(pts[pts.length-1][0])+","+Y0+"Z";
+ var area=el("path",{d:ad,fill:"url(#trendG)",class:"tr-area"},svg);
+ var line=el("path",{d:d,fill:"none",stroke:"#14E0C4","stroke-width":6,"stroke-linecap":"round","stroke-linejoin":"round",class:"tr-line"},svg);
+ var len=line.getTotalLength?line.getTotalLength():1500;
+ line.style.strokeDasharray=len;line.style.strokeDashoffset=instant?0:len;area.style.opacity=instant?1:0;
+ var dots=[];
+ pts.forEach(function(p,i){var g=el("g",{class:"tr-pt"},svg);g.style.opacity=instant?1:0;
+  el("circle",{cx:X(p[0]),cy:Y(p[1]),r:i===3?14:11,fill:i===3?"#FFB224":"#14E0C4",stroke:"#0A0E11","stroke-width":4},g);
+  el("text",{x:X(p[0]),y:Y(p[1])-28,"text-anchor":"middle","font-size":i===3?54:40,"font-weight":800,fill:i===3?"#FFB224":"#F2F6F7","font-family":"var(--sans)"},g,p[1]+"%");
+  el("text",{x:X(p[0]),y:Y(p[1])+(i?44:44),"text-anchor":"middle","font-size":15,fill:"#71818A","font-family":"var(--mono)"},g,p[2]);
+  dots.push(g)});
+ var badge=el("g",{class:"tr-pt"},svg);badge.style.opacity=instant?1:0;
+ el("rect",{x:X(2021)-130,y:Y1+4,width:260,height:54,rx:27,fill:"#14E0C4"},badge);
+ el("text",{x:X(2021),y:Y1+41,"text-anchor":"middle","font-size":28,"font-weight":800,fill:"#06201c","font-family":"var(--sans)"},badge,"×3.1 since 2019");
+ dots.push(badge);
+ if(instant)return;
+ var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ if(reduce){line.style.strokeDashoffset=0;area.style.opacity=1;dots.forEach(function(g){g.style.opacity=1});return}
+ requestAnimationFrame(function(){requestAnimationFrame(function(){
+  line.style.transition="stroke-dashoffset 2.2s cubic-bezier(.4,0,.2,1)";line.style.strokeDashoffset=0;
+  area.style.transition="opacity 1.2s ease 1.2s";area.style.opacity=1;
+  dots.forEach(function(g,i){g.style.transition="opacity .5s ease "+(i<4?0.2+i*0.6:2.4)+"s";g.style.opacity=1});
+ })});
+}
+drawTrend(true);
+
+/* ---------- deck engine ---------- */
+var stage=$("#stage"), slides=$$("#stage > .slide");
+var mainSlides=slides.filter(function(s){return !s.dataset.appendix}), MAIN=mainSlides.length, APPX=slides.indexOf(slides.filter(function(s){return s.dataset.appendix})[0]);
+slides.forEach(function(s){var fr=$$(".f",s),auto=0;fr.forEach(function(f){if(f.dataset.f==null){auto++;f.dataset.f=auto}else auto=Math.max(auto,+f.dataset.f)});s._max=fr.reduce(function(m,f){return Math.max(m,+f.dataset.f)},0)});
+var plan=[],acc=0;mainSlides.forEach(function(s){plan.push(acc);acc+=+(s.dataset.t||45)});var TARGET=780;
+var cur=0, step=0;
+var hooks={};
+var lastS=null,enterHooks={"s-mag":function(){sweepMag(false)},"s-ksa":function(){drawTrend(false)},"s-ex":function(){exAnimate()}};
+function render(){
+ slides.forEach(function(s,i){s.classList.toggle("active",i===cur)});
+ var s=slides[cur];
+ if(s!==lastS){if(lastS&&lastS.id==="s-mag")stopMag();if(lastS&&lastS.id==="s-ex")exStop();lastS=s;if(s.id&&enterHooks[s.id])setTimeout(function(){if(slides[cur]===s)enterHooks[s.id]()},350)}
+ $$(".f",s).forEach(function(f){f.classList.toggle("on",+f.dataset.f<=step)});
+ if(s.id&&hooks[s.id])hooks[s.id](step,s._max);
+ var isA=!!s.dataset.appendix, mi=mainSlides.indexOf(s);
+ $("#progress").style.width=isA?"100%":(((mi)+(s._max?step/(s._max+1):0))/(MAIN-1)*100)+"%";
+ $("#progress").style.background=isA?"#71818A":"var(--teal)";
+ $("#pnum").textContent=isA?("APPENDIX · "+(cur-APPX+1)+"/"+(slides.length-APPX)):((mi+1)+" / "+MAIN);
+ stage.classList.toggle("nochrome",s.dataset.chrome==="off");
+ try{history.replaceState(null,"","#"+(cur+1)+(step?"."+step:""))}catch(e){}
+ updPresenter();updNotes();
+}
+function go(i,st){if(i<0||i>=slides.length)return;cur=i;step=st==null?0:Math.max(0,Math.min(st,slides[i]._max));startTimer();render()}
+function next(){var s=slides[cur];if(step<s._max){step++;startTimer();render()}else if(cur<slides.length-1)go(cur+1,0)}
+function prev(){if(step>0){step--;render()}else if(cur>0)go(cur-1,slides[cur-1]._max)}
+(function(){$("#s-cc")._max=3})();
+hooks["s-cc"]=function(st){setCC(Math.min(st,3),Math.min(st,3))};
+/* scale */
+function fit(){var w=window.innerWidth,h=window.innerHeight,sc=Math.min(w/1920,h/1080);stage.style.transform="translate("+((w-1920*sc)/2)+"px,"+((h-1080*sc)/2)+"px) scale("+sc+")"}
+window.addEventListener("resize",fit);fit();
+
+/* input */
+function isField(t){return t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT")}
+var black=null;
+document.addEventListener("keydown",function(e){
+ if($("#help").classList.contains("show")){$("#help").classList.remove("show");e.preventDefault();return}
+ if($("#overview").classList.contains("show")){ovKey(e);return}
+ if(e.metaKey||e.ctrlKey||e.altKey)return;
+ var k=e.key, t=e.target, rng=t&&t.type==="range";
+ if(k==="PageDown"){e.preventDefault();next();return}
+ if(k==="PageUp"){e.preventDefault();prev();return}
+ if((k==="ArrowRight"||k==="ArrowDown")&&!rng){e.preventDefault();next();return}
+ if((k==="ArrowLeft"||k==="ArrowUp")&&!rng){e.preventDefault();prev();return}
+ if(k===" "&&!isField(t)&&!(t&&t.tagName==="BUTTON")){e.preventDefault();next();return}
+ if(isField(t)&&t.type!=="checkbox"&&t.type!=="range")return;
+ if(k==="Home"){e.preventDefault();go(0,0)}
+ else if(k==="End"){e.preventDefault();go(MAIN-1,slides[MAIN-1]._max)}
+ else if(k==="o"||k==="O"||k==="Escape"){if(black){toggleBlack();return}openOverview()}
+ else if(k==="p"||k==="P"){openPresenter()}
+ else if(k==="n"||k==="N"){$("#npanel").classList.toggle("show");updNotes()}
+ else if(k==="f"||k==="F"){toggleFS()}
+ else if(k==="a"||k==="A"){go(APPX,0)}
+ else if(k==="b"||k==="B"||k==="."){toggleBlack()}
+ else if(k==="?"||k==="h"||k==="H"){$("#help").classList.add("show")}
+});
+function toggleFS(){var d=document,el=d.documentElement;try{if(!(d.fullscreenElement||d.webkitFullscreenElement)){(el.requestFullscreen||el.webkitRequestFullscreen).call(el)}else{(d.exitFullscreen||d.webkitExitFullscreen).call(d)}}catch(e){}}
+function toggleBlack(){if(black){black.remove();black=null}else{black=document.createElement("div");black.style.cssText="position:fixed;inset:0;background:#000;z-index:60";black.onclick=toggleBlack;document.body.appendChild(black)}}
+stage.addEventListener("click",function(e){var t=e.target;if(t.closest("button,input,label,a,select,.sl,.segbtn,#lcSteps,.reg,.bandviz,.magctl,#magSvg,.lcnav,.ex"))return;if(window.getSelection&&String(window.getSelection()).length)return;e.shiftKey?prev():next()});
+$("#bFS").onclick=toggleFS;
+(function(){var h=document.createElement("div");h.id="fsHint";h.textContent="⛶  Press F or click here for full screen";h.onclick=function(){toggleFS();h.style.opacity=0};document.body.appendChild(h);
+ setTimeout(function(){h.style.opacity=0;setTimeout(function(){h.style.display="none"},700)},5000);
+ document.addEventListener("fullscreenchange",function(){h.style.display="none"})})();
+$("#bPrev").onclick=prev;$("#bNext").onclick=next;$("#bGrid").onclick=openOverview;$("#bPres").onclick=openPresenter;
+var tx=null,ty=null;stage.addEventListener("touchstart",function(e){if(e.target.closest("input,button"))return;tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+stage.addEventListener("touchend",function(e){if(tx==null)return;var dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){dx<0?next():prev()}tx=null},{passive:true});
+
+/* ---------- overview ---------- */
+var ovSel=0;
+function cloneSlide(s,showAll){var c=s.cloneNode(true);c.removeAttribute("id");$$("[id]",c).forEach(function(n){if(n.tagName!=="path"||!n.closest("defs"))n.removeAttribute("id")});$$(".notes",c).forEach(function(n){n.remove()});c.classList.add("active");if(showAll)$$(".f",c).forEach(function(f){f.classList.add("on")});c.style.transition="none";return c}
+function openOverview(){var b=$("#ovbody");b.innerHTML="";
+ var sec=function(t){var d=document.createElement("div");d.className="ovsec";d.textContent=t;b.appendChild(d);var g=document.createElement("div");g.className="ovgrid";b.appendChild(g);return g};
+ var g=sec("Main talk · "+MAIN+" slides");
+ slides.forEach(function(s,i){if(i===APPX)g=sec("Appendix");
+  var th=document.createElement("div");th.className="thumb"+(i===cur?" cur":"");th.tabIndex=0;th.dataset.i=i;
+  var inner=document.createElement("div");inner.className="inner";inner.appendChild(cloneSlide(s,true));th.appendChild(inner);
+  var l=document.createElement("div");l.className="lbl";l.innerHTML="<i>"+(s.dataset.appendix?"A":(mainSlides.indexOf(s)+1))+"</i>"+(s.dataset.title||"");th.appendChild(l);
+  th.onclick=function(){closeOverview();go(i,0)};g.appendChild(th)});
+ $("#overview").classList.add("show");ovSel=cur;sizeThumbs();markSel();
+ var c=$$(".thumb")[cur];if(c)c.scrollIntoView({block:"center"})}
+function sizeThumbs(){$$(".thumb").forEach(function(t){var w=t.clientWidth;t.querySelector(".inner").style.transform="scale("+(w/1920)+")"})}
+window.addEventListener("resize",function(){if($("#overview").classList.contains("show"))sizeThumbs()});
+function closeOverview(){$("#overview").classList.remove("show");$("#ovbody").innerHTML=""}
+function markSel(){$$(".thumb").forEach(function(t,i){t.classList.toggle("sel",i===ovSel)});var t=$$(".thumb")[ovSel];if(t)t.focus({preventScroll:false})}
+function ovKey(e){var n=slides.length,cols=Math.max(1,Math.round($("#ovbody .ovgrid").clientWidth/322));
+ if(e.key==="Escape"||e.key==="o"||e.key==="O"){closeOverview();e.preventDefault()}
+ else if(e.key==="ArrowRight"){ovSel=Math.min(n-1,ovSel+1);markSel();e.preventDefault()}
+ else if(e.key==="ArrowLeft"){ovSel=Math.max(0,ovSel-1);markSel();e.preventDefault()}
+ else if(e.key==="ArrowDown"){ovSel=Math.min(n-1,ovSel+cols);markSel();e.preventDefault()}
+ else if(e.key==="ArrowUp"){ovSel=Math.max(0,ovSel-cols);markSel();e.preventDefault()}
+ else if(e.key==="Enter"||e.key===" "){closeOverview();go(ovSel,0);e.preventDefault()}}
+
+/* ---------- timer ---------- */
+var t0=null,paused=0,pauseAt=null;
+function startTimer(){if(t0==null&&(cur>0||step>0))t0=Date.now()}
+function elapsed(){if(t0==null)return 0;return ((pauseAt||Date.now())-t0-paused)/1000}
+function fmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+("0"+s%60).slice(-2)}
+function pace(){var s=slides[cur],mi=mainSlides.indexOf(s);if(mi<0)return {txt:"Appendix / Q&A",cls:"ok"};
+ var start=plan[mi],end=start+(+s.dataset.t||45),el=elapsed(),d=0;
+ if(el<start)d=el-start;else if(el>end)d=el-end;
+ if(Math.abs(d)<15)return {txt:"On pace",cls:"ok",start:start,end:end};
+ return d>0?{txt:"Behind by "+fmt(d)+" · tighten",cls:"behind",start:start,end:end}:{txt:"Ahead by "+fmt(-d)+" · slow down",cls:"ahead",start:start,end:end}}
+
+/* ---------- notes fallback ---------- */
+function notesHTML(s){var n=$(".notes",s);return n?n.innerHTML:"<p>(No notes)</p>"}
+function updNotes(){var p=$("#npanel");if(!p.classList.contains("show"))return;var s=slides[cur],pc=pace();
+ p.innerHTML='<div class="meta">'+(cur+1)+' · '+(s.dataset.title||"")+' · step '+step+'/'+s._max+' · '+fmt(elapsed())+' / 13:00 · '+pc.txt+'</div>'+notesHTML(s)}
+setInterval(function(){updNotes();tickPresenter()},1000);
+
+/* ---------- presenter window ---------- */
+var pw=null;
+function openPresenter(){
+ if(pw&&!pw.closed){pw.focus();return}
+ pw=window.open("","ct_presenter","width=1400,height=860");
+ if(!pw){$("#npanel").classList.add("show");updNotes();return}
+ var css=$("style").textContent;
+ pw.document.open();
+ pw.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Presenter · CalorieTrust</title><style>'+css+
+ 'html,body{overflow:hidden;background:#06090b;height:100%}body{display:grid;grid-template-columns:1.35fr 1fr;grid-template-rows:auto 1fr;gap:18px;padding:18px;box-sizing:border-box;font-family:var(--sans)}'+
+ '#bar{grid-column:1/3;display:flex;align-items:center;gap:22px;background:#10161B;border:1px solid #26323B;border-radius:14px;padding:12px 18px}'+
+ '#clock{font:800 44px var(--mono);color:#fff}#tgt{font:600 16px var(--mono);color:#8a99a1}#pc{font:700 18px var(--sans);padding:8px 14px;border-radius:10px}'+
+ '#pc.ok{background:rgba(20,224,196,.15);color:#14E0C4}#pc.behind{background:rgba(255,107,91,.18);color:#FF8a7d}#pc.ahead{background:rgba(255,178,36,.15);color:#FFB224}'+
+ '#tbar{flex:1;height:10px;background:#1b252c;border-radius:6px;position:relative;overflow:hidden}#tfill{position:absolute;left:0;top:0;bottom:0;background:#14E0C4}#tmark{position:absolute;top:-3px;bottom:-3px;width:3px;background:#FFB224}'+
+ '.pb{font:600 15px var(--sans);color:#fff;background:#1b252c;border:1px solid #33424D;border-radius:10px;padding:9px 13px;cursor:pointer}'+
+ '#left{display:flex;flex-direction:column;gap:10px;min-height:0}#right{display:flex;flex-direction:column;gap:12px;min-height:0}'+
+ '.pv{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:10px;border:2px solid #26323B;background:#0A0E11}.pv.cur{border-color:#14E0C4}.pv .inner{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}'+
+ '.pv .inner .slide{opacity:1;visibility:visible;transform:none;transition:none}.pv .inner .f{transition:none}'+
+ '.lab{font:600 14px var(--mono);color:#8a99a1;letter-spacing:.08em;text-transform:uppercase}'+
+ '#notes{flex:1;overflow:auto;background:#10161B;border:1px solid #26323B;border-radius:14px;padding:18px 22px;font-size:21px;line-height:1.55;color:#e4ecef}#notes p{margin:0 0 12px}#notes b{color:#14E0C4}'+
+ '</style></head><body><div id="bar"><div><div id="clock">0:00</div><div id="tgt">target 13:00</div></div><div id="pc" class="ok">Ready</div><div id="tbar"><div id="tfill"></div><div id="tmark"></div></div><div id="sinfo" class="lab"></div>'+
+ '<button class="pb" id="pp">⏸ Pause</button><button class="pb" id="pr">↺ Reset</button><button class="pb" id="pprev">←</button><button class="pb" id="pnext">→</button></div>'+
+ '<div id="left"><div class="lab">Current</div><div class="pv cur" id="pcur"></div><div class="lab" id="ptitle"></div></div>'+
+ '<div id="right"><div class="lab">Next</div><div class="pv" id="pnextv" style="width:70%"></div><div class="lab">Speaker notes</div><div id="notes"></div></div></body></html>');
+ pw.document.close();
+ var d=pw.document;
+ d.getElementById("pprev").onclick=function(){prev()};d.getElementById("pnext").onclick=function(){next()};
+ d.getElementById("pr").onclick=function(){t0=null;paused=0;pauseAt=null;tickPresenter()};
+ d.getElementById("pp").onclick=function(){if(t0==null){t0=Date.now();return}if(pauseAt){paused+=Date.now()-pauseAt;pauseAt=null;this.textContent="⏸ Pause"}else{pauseAt=Date.now();this.textContent="▶ Resume"}};
+ d.addEventListener("keydown",function(e){var k=e.key;if(k==="ArrowRight"||k==="PageDown"||k===" "||k==="ArrowDown"){e.preventDefault();next()}else if(k==="ArrowLeft"||k==="PageUp"||k==="ArrowUp"){e.preventDefault();prev()}else if(k==="Home")go(0,0);else if(k==="End")go(MAIN-1,0);else if(k==="b"||k==="B")toggleBlack()});
+ pw.addEventListener("resize",sizePV);
+ updPresenter();
+}
+function sizePV(){if(!pw||pw.closed)return;["pcur","pnextv"].forEach(function(id){var b=pw.document.getElementById(id);if(!b)return;var i=b.querySelector(".inner");if(i)i.style.transform="scale("+(b.clientWidth/1920)+")"})}
+function updPresenter(){if(!pw||pw.closed)return;var d=pw.document,s=slides[cur];
+ var put=function(id,node){var b=d.getElementById(id);b.innerHTML="";if(!node)return;var inner=d.createElement("div");inner.className="inner";inner.appendChild(d.importNode(node,true));b.appendChild(inner)};
+ put("pcur",cloneSlide(s,false));
+ var nx=null;if(step<s._max){nx=cloneSlide(s,false);$$(".f",nx).forEach(function(f){f.classList.toggle("on",+f.dataset.f<=step+1)});d.querySelector("#right .lab").textContent="Next: step "+(step+1)}
+ else if(cur<slides.length-1){nx=cloneSlide(slides[cur+1],false);d.querySelector("#right .lab").textContent="Next slide"}else d.querySelector("#right .lab").textContent="End";
+ put("pnextv",nx);
+ d.getElementById("ptitle").textContent=(cur+1)+" · "+(s.dataset.title||"")+"  ·  step "+step+" of "+s._max;
+ d.getElementById("notes").innerHTML=notesHTML(s);
+ sizePV();tickPresenter()}
+function tickPresenter(){if(!pw||pw.closed)return;var d=pw.document,el=elapsed(),pc=pace();
+ d.getElementById("clock").textContent=fmt(el);
+ var e=d.getElementById("pc");e.className=pc.cls;e.textContent=t0==null?"Timer starts on first advance":pc.txt;
+ d.getElementById("tfill").style.width=Math.min(100,el/TARGET*100)+"%";
+ d.getElementById("tmark").style.left=(pc.end!=null?Math.min(100,pc.end/TARGET*100):100)+"%";
+ d.getElementById("sinfo").textContent=pc.end!=null?("this slide: "+fmt(pc.start)+"–"+fmt(pc.end)):""}
+
+/* ---------- init ---------- */
+(function(){var h=location.hash.replace("#","").split(".");var i=parseInt(h[0],10);if(i>0&&i<=slides.length){go(i-1,parseInt(h[1]||"0",10)||0)}else go(0,0)})();
+window.addEventListener("beforeprint",function(){setCC(3,"all");stopMag();mg.d=10;updMag();drawTrend(true);exFinal();});
+window.CT={next:next,prev:prev,go:go,slides:slides,state:function(){return {cur:cur,step:step}}};
+})();
+</script>
+</body>
+</html>
